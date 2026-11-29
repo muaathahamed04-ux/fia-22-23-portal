@@ -1,0 +1,70 @@
+@import "tailwindcss";
+
+@font-face {
+  font-family: "Playfair Display Local";
+  src: url("/fonts/playfair_display.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Plus Jakarta Sans Local";
+  src: url("/fonts/plus_jakarta_sans.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "JetBrains Mono Local";
+  src: url("/fonts/jetbrains_mono.ttf") format("truetype");
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@theme {
+  --font-display: "Playfair Display", "Playfair Display Local", Georgia, serif;
+  --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Local", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", "JetBrains Mono Local", ui-monospace, SFMono-Regular, monospace;
+
+  --color-emerald-950: #022C22;
+  --color-emerald-900: #064E3B;
+  --color-emerald-800: #065F46;
+  --color-emerald-700: #047857;
+  --color-emerald-600: #059669;
+  --color-emerald-100: #D1FAE5;
+  --color-emerald-50: #ECFDF5;
+
+  --color-gold-700: #B45309;
+  --color-gold-600: #D97706;
+  --color-gold-500: #F59E0B;
+  --color-gold-200: #FDE68A;
+  --color-gold-100: #FEF3C7;
+  --color-gold-50: #FFFBEB;
+
+  --color-ivory-bg: #FAF9F6;
+  --color-ivory-surface: #FFFFFF;
+  --color-ivory-variant: #F3F1EC;
+  --color-ivory-border: #E5E0D5;
+}
+
+@layer base {
+  html,
+  body {
+    font-family: var(--font-sans);
+    background-color: #FAF9F6;
+    color: #111827;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Smooth subtle scrollbar for horizontal filter bars */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}

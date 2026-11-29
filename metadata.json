@@ -1,0 +1,6 @@
+{
+  "name": "FIA 22/23",
+  "description": "SEUSL Faculty of Islamic Studies and Arabic Language 22/23 Batch Academic, Baithul Maal and Election Portal",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

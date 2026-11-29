@@ -1,0 +1,1440 @@
+import React, { useState } from 'react';
+import { Modal } from '../components/Modal';
+import { useFia } from '../store/FiaContext';
+import {
+  ACADEMIC_TRACKS,
+  type AcademicTrackId,
+  type BaithulMaalTransaction,
+  DEPARTMENTS,
+  type DepartmentId,
+  ELECTION_POSITIONS,
+  type ElectionCandidate,
+  type ElectionCommitteeMember,
+  type ElectionPositionId,
+  type PinnedAlert,
+  type SharedNote,
+  type StudentDirectoryEntry,
+  type StudentDue,
+  type TimetableEntry,
+  type TrackLead,
+  type TrackUpdate,
+  getTrackById,
+} from '../types/models';
+
+const inputCls =
+  'w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none disabled:bg-[#F3F1EC] disabled:text-[#6B7280]';
+const labelCls = 'mb-1 block text-xs font-semibold text-[#111827]';
+
+export const AdminAlertDialog: React.FC<{
+  initial: PinnedAlert | null;
+  onClose: () => void;
+  onSave: (alert: Omit<PinnedAlert, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '');
+  const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '');
+  const [msgTa, setMsgTa] = useState(initial?.messageTa ?? '');
+  const [msgEn, setMsgEn] = useState(initial?.messageEn ?? '');
+  const [isUrgent, setIsUrgent] = useState(initial?.isUrgent ?? true);
+
+  const handleSave = () => {
+    if (!titleTa.trim() && !titleEn.trim()) return;
+    onSave({
+      id: initial?.id,
+      titleTa: (titleTa.trim() || titleEn.trim()),
+      titleEn: (titleEn.trim() || titleTa.trim()),
+      messageTa: (msgTa.trim() || msgEn.trim()),
+      messageEn: (msgEn.trim() || msgTa.trim()),
+      isUrgent,
+      timestampLabel: initial?.timestampLabel ?? 'Just now',
+      createdAtMillis: initial?.createdAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.addAlertTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.alertTitleTaLabel}</label>
+        <input
+          type="text"
+          value={titleTa}
+          onChange={(e) => setTitleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertTitleEnLabel}</label>
+        <input
+          type="text"
+          value={titleEn}
+          onChange={(e) => setTitleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertBodyTaLabel}</label>
+        <textarea
+          rows={2}
+          value={msgTa}
+          onChange={(e) => setMsgTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertBodyEnLabel}</label>
+        <textarea
+          rows={2}
+          value={msgEn}
+          onChange={(e) => setMsgEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={isUrgent}
+          onChange={(e) => setIsUrgent(e.target.checked)}
+          className="h-4 w-4 accent-[#064E3B]"
+        />
+        <span>{strings.markUrgentLabel}</span>
+      </label>
+    </Modal>
+  );
+};
+
+export const AdminTimetableDialog: React.FC<{
+  initial: TimetableEntry | null;
+  onClose: () => void;
+  onSave: (entry: Omit<TimetableEntry, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [code, setCode] = useState(initial?.subjectCode ?? 'ISC 22083');
+  const [titleTa, setTitleTa] = useState(initial?.subjectTitleTa ?? '');
+  const [titleEn, setTitleEn] = useState(initial?.subjectTitleEn ?? '');
+  const [start, setStart] = useState(initial?.startTime ?? '02:00 PM');
+  const [end, setEnd] = useState(initial?.endTime ?? '04:00 PM');
+  const [lecturer, setLecturer] = useState(
+    initial?.lecturer ?? 'Dr. M.I.M. Jazeel'
+  );
+  const [hall, setHall] = useState(
+    initial?.hallOrZoom ?? 'FIA Lecture Hall 01'
+  );
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
+  );
+
+  const handleSave = () => {
+    if (!titleTa.trim() && !titleEn.trim()) return;
+    onSave({
+      id: initial?.id,
+      dayOfWeek: initial?.dayOfWeek ?? 'Today',
+      startTime: start.trim(),
+      endTime: end.trim(),
+      subjectCode: code.trim().toUpperCase(),
+      subjectTitleTa: titleTa.trim() || titleEn.trim(),
+      subjectTitleEn: titleEn.trim() || titleTa.trim(),
+      lecturer: lecturer.trim(),
+      hallOrZoom: hall.trim(),
+      trackId,
+      isPersonal: false,
+      ownerRegNo: '',
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.addOfficialClassTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className={labelCls}>{strings.subjectCodeLabel}</label>
+        <input
+          type="text"
+          value={code}
+          onChange={(e) => setCode(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertTitleTaLabel}</label>
+        <input
+          type="text"
+          value={titleTa}
+          onChange={(e) => setTitleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertTitleEnLabel}</label>
+        <input
+          type="text"
+          value={titleEn}
+          onChange={(e) => setTitleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className={labelCls}>{strings.startTimeLabel}</label>
+          <input
+            type="text"
+            value={start}
+            onChange={(e) => setStart(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{strings.endTimeLabel}</label>
+          <input
+            type="text"
+            value={end}
+            onChange={(e) => setEnd(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+      </div>
+      <div>
+        <label className={labelCls}>{strings.lecturerLabel}</label>
+        <input
+          type="text"
+          value={lecturer}
+          onChange={(e) => setLecturer(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.hallOrZoomLabel}</label>
+        <input
+          type="text"
+          value={hall}
+          onChange={(e) => setHall(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminLeadDialog: React.FC<{
+  initial: TrackLead | null;
+  onClose: () => void;
+  onSave: (lead: Omit<TrackLead, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
+  );
+  const [name, setName] = useState(initial?.name ?? '');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [roleTa, setRoleTa] = useState(
+    initial?.roleTa ?? 'பிரிவு ஒருங்கிணைப்பாளர்'
+  );
+  const [roleEn, setRoleEn] = useState(initial?.roleEn ?? 'Track Coordinator');
+  const [phone, setPhone] = useState(initial?.phone ?? '077 ');
+
+  const handleSave = () => {
+    if (!name.trim() || !regNo.trim()) return;
+    const cleanReg = regNo.trim().toUpperCase();
+    onSave({
+      id: initial?.id,
+      trackId,
+      name: name.trim(),
+      regNo: cleanReg,
+      roleTa: roleTa.trim(),
+      roleEn: roleEn.trim(),
+      phone: phone.trim(),
+      email: `${cleanReg.toLowerCase().replace(/\//g, '.')}@seu.ac.lk`,
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.manageLeadsTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className={labelCls}>{strings.leadNameLabel}</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.authorRegNoLabel}</label>
+        <input
+          type="text"
+          value={regNo}
+          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.roleTitleTaLabel}</label>
+        <input
+          type="text"
+          value={roleTa}
+          onChange={(e) => setRoleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.roleTitleEnLabel}</label>
+        <input
+          type="text"
+          value={roleEn}
+          onChange={(e) => setRoleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.phoneLabel}</label>
+        <input
+          type="text"
+          value={phone}
+          onChange={(e) => setPhone(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminTrackUpdateDialog: React.FC<{
+  initial: TrackUpdate | null;
+  onClose: () => void;
+  onSave: (update: Omit<TrackUpdate, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_SPEC_1'
+  );
+  const [leadName, setLeadName] = useState(initial?.authorLeadName ?? '');
+  const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '');
+  const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '');
+  const [bodyTa, setBodyTa] = useState(initial?.bodyTa ?? '');
+  const [bodyEn, setBodyEn] = useState(initial?.bodyEn ?? '');
+  const [important, setImportant] = useState(initial?.isImportant ?? true);
+
+  const handleSave = () => {
+    if (!titleTa.trim() && !titleEn.trim()) return;
+    onSave({
+      id: initial?.id,
+      trackId,
+      titleTa: titleTa.trim() || titleEn.trim(),
+      titleEn: titleEn.trim() || titleTa.trim(),
+      bodyTa: bodyTa.trim() || bodyEn.trim(),
+      bodyEn: bodyEn.trim() || bodyTa.trim(),
+      authorLeadName: leadName.trim() || 'Track Lead',
+      dateLabel: initial?.dateLabel ?? 'Just now',
+      isImportant: important,
+      createdAtMillis: initial?.createdAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.postLeadUpdateTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className={labelCls}>{strings.leadNameLabel}</label>
+        <input
+          type="text"
+          value={leadName}
+          onChange={(e) => setLeadName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertTitleTaLabel}</label>
+        <input
+          type="text"
+          value={titleTa}
+          onChange={(e) => setTitleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertTitleEnLabel}</label>
+        <input
+          type="text"
+          value={titleEn}
+          onChange={(e) => setTitleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertBodyTaLabel}</label>
+        <textarea
+          rows={2}
+          value={bodyTa}
+          onChange={(e) => setBodyTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertBodyEnLabel}</label>
+        <textarea
+          rows={2}
+          value={bodyEn}
+          onChange={(e) => setBodyEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={important}
+          onChange={(e) => setImportant(e.target.checked)}
+          className="h-4 w-4 accent-[#064E3B]"
+        />
+        <span>{strings.markUrgentLabel}</span>
+      </label>
+    </Modal>
+  );
+};
+
+export const AdminNoteDialog: React.FC<{
+  initial: SharedNote | null;
+  onClose: () => void;
+  onSave: (note: Omit<SharedNote, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [title, setTitle] = useState(initial?.title ?? '');
+  const [subjectCode, setSubjectCode] = useState(
+    initial?.subjectCode ?? 'ISC 22013'
+  );
+  const [subjectName, setSubjectName] = useState(initial?.subjectName ?? '');
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
+  );
+  const [noteType, setNoteType] = useState(
+    initial?.noteType ?? 'PDF • Google Drive'
+  );
+  const [content, setContent] = useState(initial?.linkOrContent ?? '');
+  const [authorName, setAuthorName] = useState(initial?.authorName ?? 'Admin');
+  const [authorReg, setAuthorReg] = useState(
+    initial?.authorRegNo ?? 'SEU/IS/22/001'
+  );
+
+  const handleSave = () => {
+    if (!title.trim() || !subjectName.trim()) return;
+    onSave({
+      id: initial?.id,
+      title: title.trim(),
+      subjectName: subjectName.trim(),
+      subjectCode: subjectCode.trim().toUpperCase(),
+      trackId,
+      noteType: noteType.trim(),
+      linkOrContent: content.trim(),
+      authorName: authorName.trim(),
+      authorRegNo: authorReg.trim().toUpperCase(),
+      dateLabel: initial?.dateLabel ?? 'Edited',
+      createdAtMillis: initial?.createdAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.manageNotesTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.noteTitleLabel}</label>
+        <input
+          type="text"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div className="grid grid-cols-5 gap-2.5">
+        <div className="col-span-2">
+          <label className={labelCls}>Code</label>
+          <input
+            type="text"
+            value={subjectCode}
+            onChange={(e) => setSubjectCode(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+        <div className="col-span-3">
+          <label className={labelCls}>{strings.noteSubjectLabel}</label>
+          <input
+            type="text"
+            value={subjectName}
+            onChange={(e) => setSubjectName(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className={labelCls}>{strings.noteTypeLabel}</label>
+        <input
+          type="text"
+          value={noteType}
+          onChange={(e) => setNoteType(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.noteLinkOrDetailsLabel}</label>
+        <textarea
+          rows={2}
+          value={content}
+          onChange={(e) => setContent(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className={labelCls}>{strings.authorNameLabel}</label>
+          <input
+            type="text"
+            value={authorName}
+            onChange={(e) => setAuthorName(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{strings.authorRegNoLabel}</label>
+          <input
+            type="text"
+            value={authorReg}
+            onChange={(e) => setAuthorReg(e.target.value.toUpperCase())}
+            className={inputCls}
+          />
+        </div>
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminTransactionDialog: React.FC<{
+  initial: BaithulMaalTransaction | null;
+  onClose: () => void;
+  onSave: (tx: Omit<BaithulMaalTransaction, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [titleTa, setTitleTa] = useState(initial?.titleTa ?? '');
+  const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '');
+  const [amount, setAmount] = useState(
+    initial ? Math.round(initial.amountLkr).toString() : ''
+  );
+  const [isIncome, setIsIncome] = useState(initial?.isIncome ?? true);
+  const [category, setCategory] = useState(initial?.category ?? 'Batch Dues');
+
+  const handleSave = () => {
+    const amt = Number.parseFloat(amount) || 0;
+    if (amt <= 0 || (!titleTa.trim() && !titleEn.trim())) return;
+    onSave({
+      id: initial?.id,
+      titleTa: titleTa.trim() || titleEn.trim(),
+      titleEn: titleEn.trim() || titleTa.trim(),
+      amountLkr: amt,
+      isIncome,
+      category: category.trim() || 'General',
+      dateLabel: initial?.dateLabel ?? 'Today',
+      recordedBy: initial?.recordedBy ?? 'Admin / Treasurer',
+      createdAtMillis: initial?.createdAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.addTransactionTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => setIsIncome(true)}
+          className={`flex-1 rounded-xl border py-2 text-xs font-bold ${
+            isIncome
+              ? 'border-[#064E3B] bg-[#064E3B] text-white'
+              : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+          }`}
+        >
+          {strings.incomeOption}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIsIncome(false)}
+          className={`flex-1 rounded-xl border py-2 text-xs font-bold ${
+            !isIncome
+              ? 'border-[#064E3B] bg-[#064E3B] text-white'
+              : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+          }`}
+        >
+          {strings.expenseOption}
+        </button>
+      </div>
+      <div>
+        <label className={labelCls}>{strings.txTitleTaLabel}</label>
+        <input
+          type="text"
+          value={titleTa}
+          onChange={(e) => setTitleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.txTitleEnLabel}</label>
+        <input
+          type="text"
+          value={titleEn}
+          onChange={(e) => setTitleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.amountLkrLabel}</label>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={amount}
+          onChange={(e) => setAmount(e.target.value.replace(/[^0-9.]/g, ''))}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>Category</label>
+        <input
+          type="text"
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminStudentDueDialog: React.FC<{
+  initial: StudentDue | null;
+  onClose: () => void;
+  onSave: (due: StudentDue) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [name, setName] = useState(initial?.studentName ?? '');
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
+  );
+  const [totalFee, setTotalFee] = useState(
+    initial ? Math.round(initial.totalFeeLkr).toString() : '3000'
+  );
+  const [paid, setPaid] = useState(
+    initial ? Math.round(initial.paidLkr).toString() : '0'
+  );
+  const [remarksTa, setRemarksTa] = useState(initial?.remarksTa ?? '');
+  const [remarksEn, setRemarksEn] = useState(initial?.remarksEn ?? '');
+
+  const handleSave = () => {
+    const tot = Number.parseFloat(totalFee) || 3000;
+    const pd = Math.min(tot, Math.max(0, Number.parseFloat(paid) || 0));
+    if (!regNo.trim() || !name.trim()) return;
+    onSave({
+      regNo: regNo.trim().toUpperCase(),
+      studentName: name.trim(),
+      trackId,
+      totalFeeLkr: tot,
+      paidLkr: pd,
+      lastPaidDate: 'Today',
+      remarksTa:
+        remarksTa.trim() ||
+        (tot - pd <= 0 ? 'முழுமையாகச் செலுத்தப்பட்டது' : 'நிலுவை உள்ளது'),
+      remarksEn:
+        remarksEn.trim() ||
+        (tot - pd <= 0 ? 'All dues cleared' : 'Balance pending'),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.updateStudentDueTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.authorRegNoLabel}</label>
+        <input
+          type="text"
+          disabled={initial !== null}
+          value={regNo}
+          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.authorNameLabel}</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className={labelCls}>{strings.totalFeeLabel}</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={totalFee}
+            onChange={(e) => setTotalFee(e.target.value.replace(/\D/g, ''))}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{strings.paidAmountLabel}</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            value={paid}
+            onChange={(e) => setPaid(e.target.value.replace(/\D/g, ''))}
+            className={inputCls}
+          />
+        </div>
+      </div>
+      <div>
+        <label className={labelCls}>{strings.remarksTaLabel}</label>
+        <input
+          type="text"
+          value={remarksTa}
+          onChange={(e) => setRemarksTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.remarksEnLabel}</label>
+        <input
+          type="text"
+          value={remarksEn}
+          onChange={(e) => setRemarksEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminCandidateDialog: React.FC<{
+  initial: ElectionCandidate | null;
+  onClose: () => void;
+  onSave: (candidate: Omit<ElectionCandidate, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [name, setName] = useState(initial?.name ?? '');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [positionId, setPositionId] = useState<ElectionPositionId>(
+    (ELECTION_POSITIONS.find((p) => p.id === initial?.positionId)?.id ??
+      'PRESIDENT') as ElectionPositionId
+  );
+  const [deptId, setDeptId] = useState<DepartmentId>(
+    (DEPARTMENTS.find((d) => d.id === initial?.departmentId)?.id ??
+      'ISLAMIC_STUDIES') as DepartmentId
+  );
+  const [manifestoTa, setManifestoTa] = useState(initial?.manifestoTa ?? '');
+  const [manifestoEn, setManifestoEn] = useState(initial?.manifestoEn ?? '');
+  const [votes, setVotes] = useState((initial?.voteCount ?? 0).toString());
+
+  const handleSave = () => {
+    if (!name.trim() || !regNo.trim()) return;
+    onSave({
+      id: initial?.id,
+      name: name.trim(),
+      regNo: regNo.trim().toUpperCase(),
+      positionId,
+      departmentId: deptId,
+      manifestoTa: manifestoTa.trim() || manifestoEn.trim(),
+      manifestoEn: manifestoEn.trim() || manifestoTa.trim(),
+      avatarKey: initial?.avatarKey ?? 'male_1',
+      voteCount: Number.parseInt(votes, 10) || 0,
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.manageCandidatesTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.authorNameLabel}</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.authorRegNoLabel}</label>
+        <input
+          type="text"
+          value={regNo}
+          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+          className={inputCls}
+        />
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {ELECTION_POSITIONS.map((p) => (
+          <button
+            key={p.id}
+            type="button"
+            onClick={() => setPositionId(p.id)}
+            className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+              positionId === p.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {p.nameEn}
+          </button>
+        ))}
+      </div>
+      <div className="flex gap-2">
+        {DEPARTMENTS.map((d) => (
+          <button
+            key={d.id}
+            type="button"
+            onClick={() => setDeptId(d.id)}
+            className={`rounded-lg border px-3 py-1 text-xs font-semibold ${
+              deptId === d.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {d.shortCode}
+          </button>
+        ))}
+      </div>
+      <div>
+        <label className={labelCls}>{strings.manifestoTaLabel}</label>
+        <textarea
+          rows={2}
+          value={manifestoTa}
+          onChange={(e) => setManifestoTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.manifestoEnLabel}</label>
+        <textarea
+          rows={2}
+          value={manifestoEn}
+          onChange={(e) => setManifestoEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.votesLabel}</label>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={votes}
+          onChange={(e) => setVotes(e.target.value.replace(/\D/g, ''))}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminStudentAccountDialog: React.FC<{
+  initial: StudentDirectoryEntry | null;
+  onClose: () => void;
+  onSave: (student: StudentDirectoryEntry) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [trackId, setTrackId] = useState<AcademicTrackId>(
+    initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
+  );
+  const [hometown, setHometown] = useState(initial?.hometown ?? '');
+  const [phone, setPhone] = useState(initial?.phone ?? '');
+  const [email, setEmail] = useState(initial?.email ?? '');
+  const [roleTa, setRoleTa] = useState(initial?.roleBadgeTa ?? 'மாணவர்');
+  const [roleEn, setRoleEn] = useState(initial?.roleBadgeEn ?? 'Student');
+  const [pinCode, setPinCode] = useState(initial?.pinCode ?? '1234');
+
+  const handleSave = () => {
+    if (!regNo.trim() || !name.trim()) return;
+    onSave({
+      regNo: regNo.trim().toUpperCase(),
+      name: name.trim(),
+      trackId,
+      hometown: hometown.trim() || 'Oluvil',
+      phone: phone.trim() || '077 000 0000',
+      email: email.trim().toLowerCase() || undefined,
+      roleBadgeTa: roleTa.trim() || 'மாணவர்',
+      roleBadgeEn: roleEn.trim() || 'Student',
+      pinCode: pinCode.trim() || '1234',
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.manageStudentsTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.authorRegNoLabel}</label>
+        <input
+          type="text"
+          disabled={initial !== null}
+          value={regNo}
+          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.authorNameLabel}</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div className="flex flex-wrap gap-1.5">
+        {ACADEMIC_TRACKS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => setTrackId(t.id)}
+            className={`rounded-lg border px-2.5 py-1 font-mono text-[11px] font-semibold ${
+              trackId === t.id
+                ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+            }`}
+          >
+            {t.code}
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className={labelCls}>{strings.hometownLabel}</label>
+          <input
+            type="text"
+            value={hometown}
+            onChange={(e) => setHometown(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{strings.phoneLabel}</label>
+          <input
+            type="text"
+            value={phone}
+            onChange={(e) => setPhone(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+      </div>
+      <div className="grid grid-cols-2 gap-2.5">
+        <div>
+          <label className={labelCls}>{strings.roleTitleTaLabel}</label>
+          <input
+            type="text"
+            value={roleTa}
+            onChange={(e) => setRoleTa(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label className={labelCls}>{strings.roleTitleEnLabel}</label>
+          <input
+            type="text"
+            value={roleEn}
+            onChange={(e) => setRoleEn(e.target.value)}
+            className={inputCls}
+          />
+        </div>
+      </div>
+      <div>
+        <label className={labelCls}>{strings.emailLabel}</label>
+        <input
+          type="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="student@gmail.com"
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.studentPinLabel}</label>
+        <input
+          type="text"
+          inputMode="numeric"
+          value={pinCode}
+          onChange={(e) => setPinCode(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminCommitteeMemberDialog: React.FC<{
+  initial: ElectionCommitteeMember | null;
+  directory: StudentDirectoryEntry[];
+  onClose: () => void;
+  onSave: (member: ElectionCommitteeMember) => void;
+}> = ({ initial, directory, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [name, setName] = useState(initial?.name ?? '');
+  const [roleTa, setRoleTa] = useState(
+    initial?.roleTa ?? 'தேர்தல் கண்காணிப்பாளர்'
+  );
+  const [roleEn, setRoleEn] = useState(
+    initial?.roleEn ?? 'Election Observer'
+  );
+
+  const handleSave = () => {
+    if (!regNo.trim() || !name.trim()) return;
+    onSave({
+      regNo: regNo.trim().toUpperCase(),
+      name: name.trim(),
+      roleTa: roleTa.trim() || 'தேர்தல் குழு உறுப்பினர்',
+      roleEn: roleEn.trim() || 'Committee Member',
+      appointedAtMillis: initial?.appointedAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.appointCommitteeMemberTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      {initial === null && directory.length > 0 && (
+        <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+          {directory.map((student) => (
+            <button
+              key={student.regNo}
+              type="button"
+              onClick={() => {
+                setRegNo(student.regNo);
+                setName(student.name);
+              }}
+              className={`rounded-lg border px-2 py-1 font-mono text-[11px] font-semibold ${
+                regNo.toUpperCase() === student.regNo.toUpperCase()
+                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                  : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+              }`}
+            >
+              {student.regNo.slice(-6)} • {student.name.split(' ')[0]}
+            </button>
+          ))}
+        </div>
+      )}
+      <div>
+        <label className={labelCls}>{strings.authorRegNoLabel}</label>
+        <input
+          type="text"
+          disabled={initial !== null}
+          value={regNo}
+          onChange={(e) => setRegNo(e.target.value.toUpperCase())}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.authorNameLabel}</label>
+        <input
+          type="text"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.roleTitleTaLabel}</label>
+        <input
+          type="text"
+          value={roleTa}
+          onChange={(e) => setRoleTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.roleTitleEnLabel}</label>
+        <input
+          type="text"
+          value={roleEn}
+          onChange={(e) => setRoleEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+    </Modal>
+  );
+};
+
+export const AdminReleaseTimeDialog: React.FC<{
+  currentReleaseMillis: number;
+  onClose: () => void;
+  onSave: (millis: number) => void;
+}> = ({ currentReleaseMillis, onClose, onSave }) => {
+  const { strings } = useFia();
+  const seedDate = new Date(
+    currentReleaseMillis > 0 ? currentReleaseMillis : Date.now() + 2 * 60 * 60 * 1000
+  );
+  const pad = (n: number) => String(n).padStart(2, '0');
+  const [dateStr, setDateStr] = useState(
+    `${seedDate.getFullYear()}-${pad(seedDate.getMonth() + 1)}-${pad(seedDate.getDate())}`
+  );
+  const [timeStr, setTimeStr] = useState(
+    `${pad(seedDate.getHours())}:${pad(seedDate.getMinutes())}`
+  );
+  const [hasError, setHasError] = useState(false);
+
+  const handleSave = () => {
+    const matchDate = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+    const matchTime = /^(\d{2}):(\d{2})$/.exec(timeStr.trim());
+    if (!matchDate || !matchTime) {
+      setHasError(true);
+      return;
+    }
+    const yr = Number(matchDate[1]);
+    const mo = Number(matchDate[2]) - 1;
+    const dy = Number(matchDate[3]);
+    const hr = Number(matchTime[1]);
+    const mn = Number(matchTime[2]);
+    const parsed = new Date(yr, mo, dy, hr, mn, 0, 0);
+    if (
+      Number.isNaN(parsed.getTime()) ||
+      parsed.getFullYear() !== yr ||
+      parsed.getMonth() !== mo ||
+      parsed.getDate() !== dy ||
+      hr > 23 ||
+      mn > 59
+    ) {
+      setHasError(true);
+      return;
+    }
+    onSave(parsed.getTime());
+  };
+
+  return (
+    <Modal
+      title={strings.customReleaseDialogTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.dateYmdLabel}</label>
+        <input
+          type="text"
+          value={dateStr}
+          onChange={(e) => {
+            setDateStr(e.target.value);
+            setHasError(false);
+          }}
+          placeholder="YYYY-MM-DD"
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.timeHmLabel}</label>
+        <input
+          type="text"
+          value={timeStr}
+          onChange={(e) => {
+            setTimeStr(e.target.value);
+            setHasError(false);
+          }}
+          placeholder="HH:mm"
+          className={inputCls}
+        />
+      </div>
+      {hasError && (
+        <div className="text-xs font-medium text-[#B91C1C]">
+          {strings.invalidDateTimeError}
+        </div>
+      )}
+    </Modal>
+  );
+};

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.FIA2223" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="colorPrimary">@color/emerald_primary</item>
+        <item name="colorPrimaryDark">@color/emerald_deep</item>
+        <item name="colorAccent">@color/gold_accent</item>
+        <item name="android:windowBackground">@color/ivory_surface</item>
+        <item name="android:statusBarColor">@color/emerald_deep</item>
+        <item name="android:navigationBarColor">@color/ivory_surface</item>
+    </style>
+</resources>
