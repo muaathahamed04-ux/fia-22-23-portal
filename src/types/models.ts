@@ -280,6 +280,7 @@ export interface StudentDirectoryEntry {
   roleBadgeTa: string;
   roleBadgeEn: string;
   pinCode: string;
+  ownerUid?: string;
 }
 
 export interface ElectionCommitteeMember {
@@ -326,6 +327,7 @@ export interface EnrollmentRequest {
   pinCode: string;
   status: EnrollmentStatus;
   requestedAtMillis: number;
+  applicantUid?: string;
 }
 
 export type StudentLoginResult =
@@ -334,6 +336,8 @@ export type StudentLoginResult =
   | { status: 'PENDING_APPROVAL'; regNo: string }
   | { status: 'REJECTED'; regNo: string }
   | { status: 'ALREADY_ENROLLED'; regNo: string }
+  | { status: 'AUTH_REQUIRED' }
+  | { status: 'OWNED_BY_OTHER_ACCOUNT'; regNo: string }
   | { status: 'MISSING_FIELDS' }
   | { status: 'INVALID_REG_FORMAT' }
   | { status: 'WRONG_PIN' }

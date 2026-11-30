@@ -55,6 +55,8 @@ export const AdminPanelScreen: React.FC = () => {
   const {
     language,
     strings,
+    authUser,
+    isGoogleAdmin,
     currentStudent,
     isAdminUnlocked,
     isCurrentStudentAdmin,
@@ -74,6 +76,8 @@ export const AdminPanelScreen: React.FC = () => {
     resultsReleaseTimeMillis,
     isResultsPubliclyReleased,
     closeSecondary,
+    signInWithGoogle,
+    signOutGoogle,
     unlockAdmin,
     unlockWithCurrentStudentAdmin,
     lockAdmin,
@@ -217,84 +221,134 @@ export const AdminPanelScreen: React.FC = () => {
 
       {!isAdminUnlocked ? (
         <main className="flex flex-1 items-center justify-center p-6">
-          <form
-            onSubmit={handleUnlockSubmit}
-            className="w-full max-w-md rounded-2xl border border-[#F59E0B]/60 bg-white p-6 shadow-md text-center space-y-4"
-          >
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFFBEB] text-[#D97706]">
-              <LockOpen className="h-7 w-7" />
-            </div>
+          {!authUser || !isGoogleAdmin ? (
+            <div className="w-full max-w-md rounded-2xl border border-[#F59E0B]/60 bg-white p-6 shadow-md text-center space-y-4">
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFFBEB] text-[#D97706]">
+                <ShieldCheck className="h-7 w-7" />
+              </div>
 
-            <div className="space-y-1">
-              <h2 className="text-lg font-bold text-[#064E3B]">
-                {strings.adminLockTitle}
-              </h2>
-              <p className="text-xs leading-relaxed text-[#4B5563]">
-                {strings.adminLockSubtitle}
-              </p>
-            </div>
+              <div className="space-y-1.5">
+                <h2 className="text-lg font-bold text-[#064E3B]">
+                  {strings.adminLockTitle}
+                </h2>
+                <p className="text-xs leading-relaxed text-[#4B5563]">
+                  {strings.googleAdminRequiredNotice}
+                </p>
+              </div>
 
-            <div>
-              <span className="inline-block rounded-full bg-[#FEF3C7] px-3 py-1 font-mono text-xs font-bold text-[#B45309]">
-                {strings.adminEmailHint}
-              </span>
-            </div>
-
-            {isCurrentStudentAdmin && currentStudent?.email && (
-              <div className="rounded-xl border border-[#047857]/40 bg-[#ECFDF5] p-3 text-left space-y-2">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
-                  <ShieldCheck className="h-4 w-4 shrink-0 text-[#047857]" />
-                  <span>
-                    {strings.authorizedAdminUnlockBanner}{' '}
-                    <span className="font-mono font-bold">{currentStudent.email}</span>
-                  </span>
+              {authUser && (
+                <div className="rounded-xl border border-[#FCA5A5] bg-[#FEE2E2]/50 px-3 py-2 text-xs text-[#B91C1C]">
+                  {strings.googleSignedInAsLabel}{' '}
+                  <span className="font-mono font-bold">{authUser.email}</span>
                 </div>
+              )}
+
+              <div>
+                <span className="inline-block rounded-full bg-[#FEF3C7] px-3 py-1 font-mono text-xs font-bold text-[#B45309]">
+                  {strings.adminEmailHint}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void signInWithGoogle()}
+                data-testid="admin_google_signin_btn"
+                className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
+              >
+                <Mail className="h-4 w-4 text-[#FDE68A]" />
+                <span>
+                  {authUser
+                    ? strings.switchGoogleAccountButton
+                    : strings.googleSignInButton}
+                </span>
+              </button>
+
+              {authUser && (
                 <button
                   type="button"
-                  onClick={unlockWithCurrentStudentAdmin}
-                  data-testid="admin_instant_email_unlock_btn"
-                  className="w-full rounded-xl bg-[#047857] py-2 text-xs font-bold text-white hover:bg-[#065F46] transition-colors"
+                  onClick={() => void signOutGoogle()}
+                  className="text-xs font-semibold text-[#4B5563] hover:underline"
                 >
-                  {strings.instantAdminUnlockBtn}
+                  {strings.signOutLabel}
                 </button>
-              </div>
-            )}
-
-            <div className="text-left">
-              <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                {strings.enterPinOrAdminEmailLabel}
-              </label>
-              <input
-                type="text"
-                value={pinInput}
-                onChange={(e) => {
-                  setPinInput(e.target.value);
-                  setPinError(false);
-                }}
-                placeholder="muaathahamed02@gmail.com / 2223"
-                data-testid="admin_pin_input"
-                className={`w-full rounded-xl border px-3 py-2.5 font-mono text-sm focus:outline-none ${
-                  pinError
-                    ? 'border-[#B91C1C] bg-[#FEE2E2]/30'
-                    : 'border-[#E5E0D5] bg-white focus:border-[#064E3B]'
-                }`}
-              />
+              )}
             </div>
-
-            {pinError && (
-              <div className="text-xs font-medium text-[#B91C1C]">
-                {strings.wrongPinOrEmailError}
-              </div>
-            )}
-
-            <button
-              type="submit"
-              data-testid="admin_unlock_btn"
-              className="w-full rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
+          ) : (
+            <form
+              onSubmit={handleUnlockSubmit}
+              className="w-full max-w-md rounded-2xl border border-[#F59E0B]/60 bg-white p-6 shadow-md text-center space-y-4"
             >
-              {strings.unlockButton}
-            </button>
-          </form>
+              <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-[#FFFBEB] text-[#D97706]">
+                <LockOpen className="h-7 w-7" />
+              </div>
+
+              <div className="space-y-1">
+                <h2 className="text-lg font-bold text-[#064E3B]">
+                  {strings.adminLockTitle}
+                </h2>
+                <p className="text-xs leading-relaxed text-[#4B5563]">
+                  {strings.adminLockSubtitle}
+                </p>
+              </div>
+
+              {(isGoogleAdmin || (isCurrentStudentAdmin && currentStudent?.email)) && (
+                <div className="rounded-xl border border-[#047857]/40 bg-[#ECFDF5] p-3 text-left space-y-2">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-[#064E3B]">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#047857]" />
+                    <span>
+                      {strings.googleAdminDetectedBanner}{' '}
+                      <span className="font-mono font-bold">
+                        {authUser.email ?? currentStudent?.email}
+                      </span>
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={unlockWithCurrentStudentAdmin}
+                    data-testid="admin_instant_email_unlock_btn"
+                    className="w-full rounded-xl bg-[#047857] py-2 text-xs font-bold text-white hover:bg-[#065F46] transition-colors"
+                  >
+                    {strings.instantAdminUnlockBtn}
+                  </button>
+                </div>
+              )}
+
+              <div className="text-left">
+                <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                  {strings.enterPinOrAdminEmailLabel}
+                </label>
+                <input
+                  type="text"
+                  value={pinInput}
+                  onChange={(e) => {
+                    setPinInput(e.target.value);
+                    setPinError(false);
+                  }}
+                  placeholder="muaathahamed02@gmail.com / 2223"
+                  data-testid="admin_pin_input"
+                  className={`w-full rounded-xl border px-3 py-2.5 font-mono text-sm focus:outline-none ${
+                    pinError
+                      ? 'border-[#B91C1C] bg-[#FEE2E2]/30'
+                      : 'border-[#E5E0D5] bg-white focus:border-[#064E3B]'
+                  }`}
+                />
+              </div>
+
+              {pinError && (
+                <div className="text-xs font-medium text-[#B91C1C]">
+                  {strings.wrongPinOrEmailError}
+                </div>
+              )}
+
+              <button
+                type="submit"
+                data-testid="admin_unlock_btn"
+                className="w-full rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
+              >
+                {strings.unlockButton}
+              </button>
+            </form>
+          )}
         </main>
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 space-y-5">
@@ -863,7 +917,10 @@ export const AdminPanelScreen: React.FC = () => {
 
                 <div className="space-y-2">
                   {adminEmails.map((email) => {
-                    const isPrimary = email.toLowerCase() === PRIMARY_ADMIN_EMAIL;
+                    const lowerEmail = email.toLowerCase();
+                    const isPrimary =
+                      lowerEmail === PRIMARY_ADMIN_EMAIL ||
+                      lowerEmail === 'muaathahamed04@gmail.com';
                     return (
                       <div
                         key={email}

@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   CheckCircle2,
   Clock,
   IdCard,
   KeyRound,
   Lock,
+  LogOut,
   Mail,
   Shield,
   ShieldCheck,
@@ -21,7 +22,13 @@ export const StudentLoginScreen: React.FC = () => {
     language,
     strings,
     portalSettings,
+    authUser,
+    isAuthReady,
+    matchedStudentProfile,
+    pendingEnrollments,
     toggleLanguage,
+    signInWithGoogle,
+    signOutGoogle,
     loginStudent,
     registerStudent,
     openSecondary,
@@ -38,49 +45,82 @@ export const StudentLoginScreen: React.FC = () => {
     useState<AcademicTrackId>('IS_GENERAL');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedRegNo, setSubmittedRegNo] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  // Pre-fill Google email and matched student Reg No when available
+  useEffect(() => {
+    if (authUser?.email && !email) {
+      setEmail(authUser.email);
+    }
+  }, [authUser, email]);
+
+  useEffect(() => {
+    if (matchedStudentProfile && !regNo) {
+      setRegNo(matchedStudentProfile.regNo);
+    }
+  }, [matchedStudentProfile, regNo]);
+
+  const myLatestEnrollment = pendingEnrollments.find(
+    (e) => authUser && e.applicantUid === authUser.uid
+  );
+
+  const handleGoogleSignIn = async () => {
+    setIsBusy(true);
+    setErrorMsg(null);
+    await signInWithGoogle();
+    setIsBusy(false);
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setSubmittedRegNo(null);
+    setIsBusy(true);
 
-    const res =
-      modeTab === 'signin'
-        ? loginStudent(regNo, pin)
-        : registerStudent(
-            regNo,
-            fullName,
-            selectedTrackId,
-            hometown,
-            phone,
-            pin,
-            email
-          );
+    try {
+      const res =
+        modeTab === 'signin'
+          ? await loginStudent(regNo, pin)
+          : await registerStudent(
+              regNo,
+              fullName,
+              selectedTrackId,
+              hometown,
+              phone,
+              pin,
+              email
+            );
 
-    if (res.status === 'SUCCESS') {
-      setErrorMsg(null);
-    } else if (res.status === 'ENROLLMENT_SUBMITTED') {
-      setErrorMsg(null);
-      setSubmittedRegNo(res.regNo);
-      setFullName('');
-      setHometown('');
-      setPhone('');
-      setEmail('');
-      setPin('');
-      setModeTab('signin');
-    } else if (res.status === 'PENDING_APPROVAL') {
-      setErrorMsg(strings.pendingApprovalError);
-    } else if (res.status === 'REJECTED') {
-      setErrorMsg(strings.rejectedEnrollmentError);
-    } else if (res.status === 'ALREADY_ENROLLED') {
-      setErrorMsg(strings.alreadyEnrolledError);
-    } else if (res.status === 'MISSING_FIELDS') {
-      setErrorMsg(strings.missingEnrollFieldsError);
-    } else if (res.status === 'INVALID_REG_FORMAT') {
-      setErrorMsg(strings.invalidRegFormatError);
-    } else if (res.status === 'WRONG_PIN') {
-      setErrorMsg(strings.wrongStudentPinError);
-    } else {
-      setErrorMsg(strings.notRegisteredError);
+      if (res.status === 'SUCCESS') {
+        setErrorMsg(null);
+      } else if (res.status === 'ENROLLMENT_SUBMITTED') {
+        setErrorMsg(null);
+        setSubmittedRegNo(res.regNo);
+        setFullName('');
+        setHometown('');
+        setPhone('');
+        setPin('');
+        setModeTab('signin');
+      } else if (res.status === 'AUTH_REQUIRED') {
+        setErrorMsg(strings.googleAuthRequiredError);
+      } else if (res.status === 'PENDING_APPROVAL') {
+        setErrorMsg(strings.pendingApprovalError);
+      } else if (res.status === 'REJECTED') {
+        setErrorMsg(strings.rejectedEnrollmentError);
+      } else if (res.status === 'ALREADY_ENROLLED') {
+        setErrorMsg(strings.alreadyEnrolledError);
+      } else if (res.status === 'OWNED_BY_OTHER_ACCOUNT') {
+        setErrorMsg(strings.notRegisteredError);
+      } else if (res.status === 'MISSING_FIELDS') {
+        setErrorMsg(strings.missingEnrollFieldsError);
+      } else if (res.status === 'INVALID_REG_FORMAT') {
+        setErrorMsg(strings.invalidRegFormatError);
+      } else if (res.status === 'WRONG_PIN') {
+        setErrorMsg(strings.wrongStudentPinError);
+      } else {
+        setErrorMsg(strings.notRegisteredError);
+      }
+    } finally {
+      setIsBusy(false);
     }
   };
 
@@ -168,231 +208,305 @@ export const StudentLoginScreen: React.FC = () => {
           </div>
         )}
 
-        <form
-          onSubmit={handleSubmit}
-          className="rounded-2xl border border-[#F59E0B]/50 bg-white p-5 sm:p-6 shadow-md space-y-4"
-        >
-          <div>
-            <h2
-              className="text-xl font-bold text-[#064E3B]"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {strings.studentSignInTitle}
-            </h2>
-            <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">
-              {strings.studentSignInSubtitle}
-            </p>
+        {!isAuthReady ? (
+          <div className="rounded-2xl border border-[#E5E0D5] bg-white p-8 text-center text-sm text-[#4B5563]">
+            Loading FIA 22/23 Portal...
           </div>
-
-          {/* Segmented Tabs */}
-          <div className="grid grid-cols-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setModeTab('signin');
-                setErrorMsg(null);
-              }}
-              data-testid="auth_tab_signin"
-              className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                modeTab === 'signin'
-                  ? 'bg-[#064E3B] text-white shadow-xs'
-                  : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              {strings.studentSignInTab}
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setModeTab('signup');
-                setErrorMsg(null);
-                setSubmittedRegNo(null);
-              }}
-              data-testid="auth_tab_enroll"
-              className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
-                modeTab === 'signup'
-                  ? 'bg-[#064E3B] text-white shadow-xs'
-                  : 'text-[#4B5563] hover:text-[#111827]'
-              }`}
-            >
-              {strings.studentSignUpTab}
-            </button>
-          </div>
-
-          {modeTab === 'signup' && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-3">
-              <Clock className="h-4 w-4 shrink-0 text-[#D97706] mt-0.5" />
-              <p className="text-xs leading-relaxed text-[#92400E]">
-                {strings.enrollInfoNotice}
+        ) : !authUser ? (
+          <div className="rounded-2xl border border-[#F59E0B]/50 bg-white p-6 shadow-md space-y-4 text-center">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-[#ECFDF5] text-[#047857]">
+              <ShieldCheck className="h-6 w-6" />
+            </div>
+            <div className="space-y-1.5">
+              <h2
+                className="text-xl font-bold text-[#064E3B]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {strings.googleSignInTitle}
+              </h2>
+              <p className="text-xs sm:text-sm leading-relaxed text-[#4B5563]">
+                {strings.googleSignInSubtitle}
               </p>
             </div>
-          )}
 
-          {/* Reg No Input */}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#111827]">
-              {strings.authorRegNoLabel}
-            </label>
-            <div className="relative">
-              <IdCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
-              <input
-                type="text"
-                value={regNo}
-                onChange={(e) => {
-                  setRegNo(e.target.value.toUpperCase());
-                  setErrorMsg(null);
-                }}
-                placeholder="SEU/IS/22/001"
-                data-testid="login_regno_input"
-                className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {/* Enrollment extra fields */}
-          {modeTab === 'signup' && (
-            <div className="space-y-3">
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                  {strings.authorNameLabel} *
-                </label>
-                <div className="relative">
-                  <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
-                  <input
-                    type="text"
-                    value={fullName}
-                    onChange={(e) => {
-                      setFullName(e.target.value);
-                      setErrorMsg(null);
-                    }}
-                    placeholder="M.F.M. Aslam"
-                    data-testid="enroll_name_input"
-                    className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <div className="mb-1.5 text-xs font-semibold text-[#064E3B]">
-                  {strings.selectedTrackLabel}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {ACADEMIC_TRACKS.map((track) => (
-                    <button
-                      key={track.id}
-                      type="button"
-                      onClick={() => setSelectedTrackId(track.id)}
-                      className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
-                        selectedTrackId === track.id
-                          ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                          : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
-                      }`}
-                    >
-                      {track.code}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                    {strings.hometownLabel}
-                  </label>
-                  <input
-                    type="text"
-                    value={hometown}
-                    onChange={(e) => setHometown(e.target.value)}
-                    placeholder="Oluvil"
-                    data-testid="enroll_hometown_input"
-                    className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                    {strings.phoneLabel} *
-                  </label>
-                  <input
-                    type="text"
-                    value={phone}
-                    onChange={(e) => {
-                      setPhone(e.target.value);
-                      setErrorMsg(null);
-                    }}
-                    placeholder="077 123 4567"
-                    data-testid="enroll_phone_input"
-                    className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                  {strings.emailLabel}
-                </label>
-                <div className="relative">
-                  <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="student@gmail.com"
-                    data-testid="enroll_email_input"
-                    className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                  />
-                </div>
-              </div>
-            </div>
-          )}
-
-          {/* PIN Input */}
-          <div>
-            <label className="mb-1 block text-xs font-semibold text-[#111827]">
-              {strings.studentPinLabel}
-            </label>
-            <div className="relative">
-              <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
-              <input
-                type="password"
-                inputMode="numeric"
-                value={pin}
-                onChange={(e) => {
-                  setPin(e.target.value);
-                  setErrorMsg(null);
-                }}
-                placeholder="••••"
-                data-testid="login_pin_input"
-                className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-              />
-            </div>
-          </div>
-
-          {errorMsg && (
-            <div
-              data-testid="login_error_box"
-              className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+            <button
+              type="button"
+              disabled={isBusy}
+              onClick={handleGoogleSignIn}
+              data-testid="google_signin_btn"
+              className="flex w-full items-center justify-center gap-2.5 rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
             >
-              {errorMsg}
-            </div>
-          )}
-
-          <button
-            type="submit"
-            data-testid="student_login_submit_btn"
-            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
+              <Mail className="h-4 w-4 text-[#FDE68A]" />
+              <span>{strings.googleSignInButton}</span>
+            </button>
+          </div>
+        ) : (
+          <form
+            onSubmit={handleSubmit}
+            className="rounded-2xl border border-[#F59E0B]/50 bg-white p-5 sm:p-6 shadow-md space-y-4"
           >
-            {modeTab === 'signin' ? (
-              <Lock className="h-4 w-4" />
-            ) : (
-              <UserPlus className="h-4 w-4" />
+            {/* Verified Google Bar */}
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#D1FAE5] bg-[#ECFDF5] px-3 py-2">
+              <div className="min-w-0 text-xs text-[#064E3B]">
+                <span className="font-semibold">{strings.googleSignedInAsLabel} </span>
+                <span className="font-mono font-bold truncate">{authUser.email}</span>
+              </div>
+              <button
+                type="button"
+                onClick={signOutGoogle}
+                className="inline-flex items-center gap-1 rounded-lg bg-white px-2.5 py-1 text-[11px] font-bold text-[#064E3B] border border-[#047857]/30 hover:bg-[#D1FAE5]/40 shrink-0"
+              >
+                <LogOut className="h-3 w-3" />
+                <span>{strings.switchGoogleAccountButton}</span>
+              </button>
+            </div>
+
+            {/* Live Pending/Rejected Enrollment Banner */}
+            {myLatestEnrollment && (
+              <div
+                className={`rounded-xl border p-3 text-xs leading-relaxed ${
+                  myLatestEnrollment.status === 'REJECTED'
+                    ? 'border-[#FCA5A5] bg-[#FEE2E2] text-[#B91C1C]'
+                    : 'border-[#F59E0B]/50 bg-[#FFFBEB] text-[#92400E]'
+                }`}
+              >
+                <span className="font-mono font-bold">{myLatestEnrollment.regNo}: </span>
+                {myLatestEnrollment.status === 'REJECTED'
+                  ? strings.rejectedEnrollmentError
+                  : strings.pendingApprovalError}
+              </div>
             )}
-            <span>
-              {modeTab === 'signin'
-                ? strings.studentLoginButton
-                : strings.createAccountButton}
-            </span>
-          </button>
-        </form>
+
+            {/* Auto-matched Approved Student Hint */}
+            {matchedStudentProfile && modeTab === 'signin' && (
+              <div className="rounded-xl border border-[#047857]/30 bg-[#ECFDF5] px-3 py-2 text-xs text-[#065F46]">
+                {strings.autoMatchedProfileHint} ({matchedStudentProfile.name})
+              </div>
+            )}
+
+            <div>
+              <h2
+                className="text-xl font-bold text-[#064E3B]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
+                {strings.studentSignInTitle}
+              </h2>
+              <p className="mt-1 text-xs sm:text-sm text-[#4B5563]">
+                {strings.studentSignInSubtitle}
+              </p>
+            </div>
+
+            {/* Segmented Tabs */}
+            <div className="grid grid-cols-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setModeTab('signin');
+                  setErrorMsg(null);
+                }}
+                data-testid="auth_tab_signin"
+                className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  modeTab === 'signin'
+                    ? 'bg-[#064E3B] text-white shadow-xs'
+                    : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {strings.studentSignInTab}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setModeTab('signup');
+                  setErrorMsg(null);
+                  setSubmittedRegNo(null);
+                }}
+                data-testid="auth_tab_enroll"
+                className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+                  modeTab === 'signup'
+                    ? 'bg-[#064E3B] text-white shadow-xs'
+                    : 'text-[#4B5563] hover:text-[#111827]'
+                }`}
+              >
+                {strings.studentSignUpTab}
+              </button>
+            </div>
+
+            {modeTab === 'signup' && (
+              <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-3">
+                <Clock className="h-4 w-4 shrink-0 text-[#D97706] mt-0.5" />
+                <p className="text-xs leading-relaxed text-[#92400E]">
+                  {strings.enrollInfoNotice}
+                </p>
+              </div>
+            )}
+
+            {/* Reg No Input */}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                {strings.authorRegNoLabel}
+              </label>
+              <div className="relative">
+                <IdCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
+                <input
+                  type="text"
+                  value={regNo}
+                  onChange={(e) => {
+                    setRegNo(e.target.value.toUpperCase());
+                    setErrorMsg(null);
+                  }}
+                  placeholder="SEU/IS/22/001"
+                  data-testid="login_regno_input"
+                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {/* Enrollment extra fields */}
+            {modeTab === 'signup' && (
+              <div className="space-y-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                    {strings.authorNameLabel} *
+                  </label>
+                  <div className="relative">
+                    <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
+                    <input
+                      type="text"
+                      value={fullName}
+                      onChange={(e) => {
+                        setFullName(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="M.F.M. Aslam"
+                      data-testid="enroll_name_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="mb-1.5 text-xs font-semibold text-[#064E3B]">
+                    {strings.selectedTrackLabel}
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {ACADEMIC_TRACKS.map((track) => (
+                      <button
+                        key={track.id}
+                        type="button"
+                        onClick={() => setSelectedTrackId(track.id)}
+                        className={`rounded-lg border px-2.5 py-1 font-mono text-xs font-semibold transition-colors ${
+                          selectedTrackId === track.id
+                            ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                            : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563]'
+                        }`}
+                      >
+                        {track.code}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                      {strings.hometownLabel}
+                    </label>
+                    <input
+                      type="text"
+                      value={hometown}
+                      onChange={(e) => setHometown(e.target.value)}
+                      placeholder="Oluvil"
+                      data-testid="enroll_hometown_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                      {strings.phoneLabel} *
+                    </label>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="077 123 4567"
+                      data-testid="enroll_phone_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                    {strings.emailLabel}
+                  </label>
+                  <div className="relative">
+                    <Mail className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
+                    <input
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="student@gmail.com"
+                      data-testid="enroll_email_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* PIN Input */}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                {strings.studentPinLabel}
+              </label>
+              <div className="relative">
+                <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
+                <input
+                  type="password"
+                  inputMode="numeric"
+                  value={pin}
+                  onChange={(e) => {
+                    setPin(e.target.value);
+                    setErrorMsg(null);
+                  }}
+                  placeholder="••••"
+                  data-testid="login_pin_input"
+                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {errorMsg && (
+              <div
+                data-testid="login_error_box"
+                className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+              >
+                {errorMsg}
+              </div>
+            )}
+
+            <button
+              type="submit"
+              disabled={isBusy}
+              data-testid="student_login_submit_btn"
+              className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] disabled:opacity-60 transition-colors"
+            >
+              {modeTab === 'signin' ? (
+                <Lock className="h-4 w-4" />
+              ) : (
+                <UserPlus className="h-4 w-4" />
+              )}
+              <span>
+                {modeTab === 'signin'
+                  ? strings.studentLoginButton
+                  : strings.createAccountButton}
+              </span>
+            </button>
+          </form>
+        )}
 
         {/* Privacy Protection Callout */}
         <div className="flex items-center gap-3 rounded-2xl border border-[#D1FAE5] bg-[#ECFDF5] p-4">

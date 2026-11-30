@@ -259,6 +259,15 @@ export interface AppStrings {
   resetDefaultButton: string;
   imageUrlPlaceholder: string;
   candidatePhotoLabel: string;
+  googleSignInTitle: string;
+  googleSignInSubtitle: string;
+  googleSignInButton: string;
+  googleSignedInAsLabel: string;
+  switchGoogleAccountButton: string;
+  googleAuthRequiredError: string;
+  googleAdminDetectedBanner: string;
+  googleAdminRequiredNotice: string;
+  autoMatchedProfileHint: string;
 }
 
 const tamilStrings: AppStrings = {
@@ -512,6 +521,15 @@ const tamilStrings: AppStrings = {
   resetDefaultButton: 'பழையபடி மீட்டமை',
   imageUrlPlaceholder: 'அல்லது படத்தின் URL / path ஒட்டவும்...',
   candidatePhotoLabel: 'வேட்பாளர் புகைப்படம் (விருப்பமானால்)',
+  googleSignInTitle: 'Google கணக்குடன் இணைக்கவும்',
+  googleSignInSubtitle: 'மாணவர் பதிவுகள், Admin அனுமதிகள் மற்றும் நேரடித் தகவல்கள் அனைத்து தொலைபேசிகளிலும் ஒத்திசைக்க Google உள்நுழைவு அவசியம்.',
+  googleSignInButton: 'Google மூலம் தொடரவும்',
+  googleSignedInAsLabel: 'Google கணக்கு:',
+  switchGoogleAccountButton: 'கணக்கு மாற்று',
+  googleAuthRequiredError: 'முதலில் Google கணக்கு மூலம் உள்நுழையவும்.',
+  googleAdminDetectedBanner: 'அங்கீகரிக்கப்பட்ட Google Admin கணக்கு:',
+  googleAdminRequiredNotice: 'Admin மாற்றங்களை அனைத்து மாணவர்களுக்கும் சேமிக்க, அங்கீகரிக்கப்பட்ட Admin Google கணக்கில் உள்நுழையவும்.',
+  autoMatchedProfileHint: 'உங்கள் Google மின்னஞ்சலுடன் இணைந்த மாணவர் கணக்கு கண்டறியப்பட்டது. PIN-ஐ உள்ளிட்டு நுழையவும்.',
 };
 
 const englishStrings: AppStrings = {
@@ -765,6 +783,15 @@ const englishStrings: AppStrings = {
   resetDefaultButton: 'Reset Default',
   imageUrlPlaceholder: 'Or paste image URL / path...',
   candidatePhotoLabel: 'Candidate Photo (Optional)',
+  googleSignInTitle: 'Connect with Google Account',
+  googleSignInSubtitle: 'Verified Google Sign-In syncs enrollments, Admin approvals, and live updates across all student phones.',
+  googleSignInButton: 'Continue with Google',
+  googleSignedInAsLabel: 'Signed in with Google:',
+  switchGoogleAccountButton: 'Switch Google',
+  googleAuthRequiredError: 'Please sign in with Google first.',
+  googleAdminDetectedBanner: 'Verified Google Admin account:',
+  googleAdminRequiredNotice: 'To publish live changes across all devices, please sign in with an authorized Admin Google account.',
+  autoMatchedProfileHint: 'Matching student profile found for your Google account. Enter your PIN to continue.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

@@ -1,0 +1,887 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // 1. Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // 2. Global Hardened Primitives
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string;
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function emailSafeKey(email) {
+      return email.lower().replace('[^a-z0-9_-]', '_');
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email.lower() == 'muaathahamed04@gmail.com' ||
+        request.auth.token.email.lower() == 'muaathahamed02@gmail.com' ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        exists(/databases/$(database)/documents/adminEmails/$(emailSafeKey(request.auth.token.email)))
+      );
+    }
+
+    function isValidRegNo(regNo) {
+      return regNo is string && regNo.size() >= 12 && regNo.size() <= 20 && regNo.matches('^SEU/(IS|AL)/22/\\d{3,4}$');
+    }
+
+    function regToDocKey(regNo) {
+      return regNo.replace('/', '_');
+    }
+
+    function isApprovedVoter(regNo) {
+      let regKey = regToDocKey(regNo);
+      return isAdmin() || (
+        exists(/databases/$(database)/documents/studentProfiles/$(regKey)) && (
+          ('ownerUid' in get(/databases/$(database)/documents/studentProfiles/$(regKey)).data &&
+            get(/databases/$(database)/documents/studentProfiles/$(regKey)).data.ownerUid == request.auth.uid) ||
+          ('email' in get(/databases/$(database)/documents/studentProfiles/$(regKey)).data &&
+            get(/databases/$(database)/documents/studentProfiles/$(regKey)).data.email == request.auth.token.email.lower())
+        )
+      );
+    }
+
+    // 3. Entity Validation Blueprints
+    function isValidPortalSettings(data) {
+      return data.keys().hasAll([
+        'logoDataUrl',
+        'heroImageDataUrl',
+        'brandWordmark',
+        'universityNameEn',
+        'universityNameTa',
+        'facultyNameEn',
+        'facultyNameTa',
+        'batchBadgeEn',
+        'batchBadgeTa',
+        'updatedAt'
+      ]) && data.keys().hasOnly([
+        'logoDataUrl',
+        'heroImageDataUrl',
+        'brandWordmark',
+        'universityNameEn',
+        'universityNameTa',
+        'facultyNameEn',
+        'facultyNameTa',
+        'batchBadgeEn',
+        'batchBadgeTa',
+        'updatedAt'
+      ]) &&
+      data.logoDataUrl is string && data.logoDataUrl.size() >= 1 && data.logoDataUrl.size() <= 450000 &&
+      data.heroImageDataUrl is string && data.heroImageDataUrl.size() >= 1 && data.heroImageDataUrl.size() <= 450000 &&
+      data.brandWordmark is string && data.brandWordmark.size() >= 1 && data.brandWordmark.size() <= 80 &&
+      data.universityNameEn is string && data.universityNameEn.size() >= 1 && data.universityNameEn.size() <= 150 &&
+      data.universityNameTa is string && data.universityNameTa.size() >= 1 && data.universityNameTa.size() <= 200 &&
+      data.facultyNameEn is string && data.facultyNameEn.size() >= 1 && data.facultyNameEn.size() <= 150 &&
+      data.facultyNameTa is string && data.facultyNameTa.size() >= 1 && data.facultyNameTa.size() <= 200 &&
+      data.batchBadgeEn is string && data.batchBadgeEn.size() >= 1 && data.batchBadgeEn.size() <= 80 &&
+      data.batchBadgeTa is string && data.batchBadgeTa.size() >= 1 && data.batchBadgeTa.size() <= 100 &&
+      data.updatedAt is timestamp;
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['uid', 'email', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'email', 'addedBy', 'createdAt']) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidAdminEmailEntry(data) {
+      return data.keys().hasAll(['email', 'isPrimary', 'addedBy', 'createdAt']) &&
+        data.keys().hasOnly(['email', 'isPrimary', 'addedBy', 'createdAt']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 200 &&
+        data.isPrimary is bool &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        data.createdAt is timestamp;
+    }
+
+    function isValidEnrollment(data) {
+      return data.keys().hasAll([
+        'regNo',
+        'name',
+        'trackId',
+        'hometown',
+        'phone',
+        'pinCode',
+        'status',
+        'applicantUid',
+        'requestedAt'
+      ]) && data.keys().hasOnly([
+        'regNo',
+        'name',
+        'trackId',
+        'hometown',
+        'phone',
+        'email',
+        'pinCode',
+        'status',
+        'applicantUid',
+        'requestedAt'
+      ]) &&
+      isValidRegNo(data.regNo) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.hometown is string && data.hometown.size() >= 1 && data.hometown.size() <= 80 &&
+      data.phone is string && data.phone.size() >= 7 && data.phone.size() <= 25 &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+      data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 20 &&
+      data.status in ['PENDING', 'REJECTED'] &&
+      data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128 &&
+      data.requestedAt is timestamp;
+    }
+
+    function isValidStudentPublic(data) {
+      return data.keys().hasAll(['regNo', 'name', 'trackId', 'hometown', 'roleBadgeTa', 'roleBadgeEn']) &&
+        data.keys().hasOnly(['regNo', 'name', 'trackId', 'hometown', 'roleBadgeTa', 'roleBadgeEn', 'ownerUid']) &&
+        isValidRegNo(data.regNo) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+        data.hometown is string && data.hometown.size() >= 1 && data.hometown.size() <= 80 &&
+        data.roleBadgeTa is string && data.roleBadgeTa.size() >= 1 && data.roleBadgeTa.size() <= 80 &&
+        data.roleBadgeEn is string && data.roleBadgeEn.size() >= 1 && data.roleBadgeEn.size() <= 80 &&
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
+    }
+
+    function isValidStudentProfile(data) {
+      return data.keys().hasAll([
+        'regNo',
+        'name',
+        'trackId',
+        'hometown',
+        'phone',
+        'roleBadgeTa',
+        'roleBadgeEn',
+        'pinCode'
+      ]) && data.keys().hasOnly([
+        'regNo',
+        'name',
+        'trackId',
+        'hometown',
+        'phone',
+        'email',
+        'roleBadgeTa',
+        'roleBadgeEn',
+        'pinCode',
+        'ownerUid'
+      ]) &&
+      isValidRegNo(data.regNo) &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.hometown is string && data.hometown.size() >= 1 && data.hometown.size() <= 80 &&
+      data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 25 &&
+      (!('email' in data) || (data.email is string && data.email.size() <= 200)) &&
+      data.roleBadgeTa is string && data.roleBadgeTa.size() >= 1 && data.roleBadgeTa.size() <= 80 &&
+      data.roleBadgeEn is string && data.roleBadgeEn.size() >= 1 && data.roleBadgeEn.size() <= 80 &&
+      data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 20 &&
+      (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
+    }
+
+    function isValidAlert(data) {
+      return data.keys().hasAll([
+        'id',
+        'titleTa',
+        'titleEn',
+        'messageTa',
+        'messageEn',
+        'isUrgent',
+        'timestampLabel',
+        'createdAtMillis'
+      ]) && data.keys().hasOnly([
+        'id',
+        'titleTa',
+        'titleEn',
+        'messageTa',
+        'messageEn',
+        'isUrgent',
+        'timestampLabel',
+        'createdAtMillis'
+      ]) &&
+      data.id is int &&
+      data.titleTa is string && data.titleTa.size() >= 1 && data.titleTa.size() <= 200 &&
+      data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+      data.messageTa is string && data.messageTa.size() >= 1 && data.messageTa.size() <= 2000 &&
+      data.messageEn is string && data.messageEn.size() >= 1 && data.messageEn.size() <= 2000 &&
+      data.isUrgent is bool &&
+      data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 60 &&
+      data.createdAtMillis is int;
+    }
+
+    function isValidTimetable(data) {
+      return data.keys().hasAll([
+        'id',
+        'dayOfWeek',
+        'startTime',
+        'endTime',
+        'subjectCode',
+        'subjectTitleTa',
+        'subjectTitleEn',
+        'lecturer',
+        'hallOrZoom',
+        'trackId',
+        'isPersonal',
+        'ownerRegNo'
+      ]) && data.keys().hasOnly([
+        'id',
+        'dayOfWeek',
+        'startTime',
+        'endTime',
+        'subjectCode',
+        'subjectTitleTa',
+        'subjectTitleEn',
+        'lecturer',
+        'hallOrZoom',
+        'trackId',
+        'isPersonal',
+        'ownerRegNo',
+        'ownerUid'
+      ]) &&
+      data.id is int &&
+      data.dayOfWeek is string && data.dayOfWeek.size() >= 1 && data.dayOfWeek.size() <= 40 &&
+      data.startTime is string && data.startTime.size() >= 1 && data.startTime.size() <= 30 &&
+      data.endTime is string && data.endTime.size() >= 1 && data.endTime.size() <= 30 &&
+      data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 30 &&
+      data.subjectTitleTa is string && data.subjectTitleTa.size() >= 1 && data.subjectTitleTa.size() <= 200 &&
+      data.subjectTitleEn is string && data.subjectTitleEn.size() >= 1 && data.subjectTitleEn.size() <= 200 &&
+      data.lecturer is string && data.lecturer.size() >= 1 && data.lecturer.size() <= 120 &&
+      data.hallOrZoom is string && data.hallOrZoom.size() >= 1 && data.hallOrZoom.size() <= 150 &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.isPersonal is bool &&
+      data.ownerRegNo is string && data.ownerRegNo.size() <= 20 &&
+      (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
+    }
+
+    function isValidTrackLead(data) {
+      return data.keys().hasAll([
+        'id',
+        'trackId',
+        'name',
+        'regNo',
+        'roleTa',
+        'roleEn',
+        'phone',
+        'email'
+      ]) && data.keys().hasOnly([
+        'id',
+        'trackId',
+        'name',
+        'regNo',
+        'roleTa',
+        'roleEn',
+        'phone',
+        'email'
+      ]) &&
+      data.id is int &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.regNo is string && data.regNo.size() >= 1 && data.regNo.size() <= 25 &&
+      data.roleTa is string && data.roleTa.size() >= 1 && data.roleTa.size() <= 100 &&
+      data.roleEn is string && data.roleEn.size() >= 1 && data.roleEn.size() <= 100 &&
+      data.phone is string && data.phone.size() >= 1 && data.phone.size() <= 30 &&
+      data.email is string && data.email.size() <= 200;
+    }
+
+    function isValidTrackUpdate(data) {
+      return data.keys().hasAll([
+        'id',
+        'trackId',
+        'titleTa',
+        'titleEn',
+        'bodyTa',
+        'bodyEn',
+        'authorLeadName',
+        'dateLabel',
+        'isImportant',
+        'createdAtMillis'
+      ]) && data.keys().hasOnly([
+        'id',
+        'trackId',
+        'titleTa',
+        'titleEn',
+        'bodyTa',
+        'bodyEn',
+        'authorLeadName',
+        'dateLabel',
+        'isImportant',
+        'createdAtMillis'
+      ]) &&
+      data.id is int &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.titleTa is string && data.titleTa.size() >= 1 && data.titleTa.size() <= 200 &&
+      data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+      data.bodyTa is string && data.bodyTa.size() >= 1 && data.bodyTa.size() <= 2000 &&
+      data.bodyEn is string && data.bodyEn.size() >= 1 && data.bodyEn.size() <= 2000 &&
+      data.authorLeadName is string && data.authorLeadName.size() >= 1 && data.authorLeadName.size() <= 100 &&
+      data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60 &&
+      data.isImportant is bool &&
+      data.createdAtMillis is int;
+    }
+
+    function isValidSharedNote(data) {
+      return data.keys().hasAll([
+        'id',
+        'title',
+        'subjectName',
+        'subjectCode',
+        'trackId',
+        'noteType',
+        'linkOrContent',
+        'authorName',
+        'authorRegNo',
+        'dateLabel',
+        'createdAtMillis'
+      ]) && data.keys().hasOnly([
+        'id',
+        'title',
+        'subjectName',
+        'subjectCode',
+        'trackId',
+        'noteType',
+        'linkOrContent',
+        'authorName',
+        'authorRegNo',
+        'authorUid',
+        'dateLabel',
+        'createdAtMillis'
+      ]) &&
+      data.id is int &&
+      data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+      data.subjectName is string && data.subjectName.size() >= 1 && data.subjectName.size() <= 150 &&
+      data.subjectCode is string && data.subjectCode.size() >= 1 && data.subjectCode.size() <= 30 &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      data.noteType is string && data.noteType.size() >= 1 && data.noteType.size() <= 40 &&
+      data.linkOrContent is string && data.linkOrContent.size() >= 1 && data.linkOrContent.size() <= 2000 &&
+      data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+      data.authorRegNo is string && data.authorRegNo.size() >= 1 && data.authorRegNo.size() <= 25 &&
+      (!('authorUid' in data) || (data.authorUid is string && data.authorUid.size() <= 128)) &&
+      data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60 &&
+      data.createdAtMillis is int;
+    }
+
+    function isValidTransaction(data) {
+      return data.keys().hasAll([
+        'id',
+        'titleTa',
+        'titleEn',
+        'amountLkr',
+        'isIncome',
+        'category',
+        'dateLabel',
+        'recordedBy',
+        'createdAtMillis'
+      ]) && data.keys().hasOnly([
+        'id',
+        'titleTa',
+        'titleEn',
+        'amountLkr',
+        'isIncome',
+        'category',
+        'dateLabel',
+        'recordedBy',
+        'createdAtMillis'
+      ]) &&
+      data.id is int &&
+      data.titleTa is string && data.titleTa.size() >= 1 && data.titleTa.size() <= 200 &&
+      data.titleEn is string && data.titleEn.size() >= 1 && data.titleEn.size() <= 200 &&
+      (data.amountLkr is int || data.amountLkr is float) && data.amountLkr >= 0 &&
+      data.isIncome is bool &&
+      data.category is string && data.category.size() >= 1 && data.category.size() <= 80 &&
+      data.dateLabel is string && data.dateLabel.size() >= 1 && data.dateLabel.size() <= 60 &&
+      data.recordedBy is string && data.recordedBy.size() >= 1 && data.recordedBy.size() <= 100 &&
+      data.createdAtMillis is int;
+    }
+
+    function isValidStudentDue(data) {
+      return data.keys().hasAll([
+        'regNo',
+        'studentName',
+        'trackId',
+        'totalFeeLkr',
+        'paidLkr',
+        'lastPaidDate',
+        'remarksTa',
+        'remarksEn'
+      ]) && data.keys().hasOnly([
+        'regNo',
+        'studentName',
+        'trackId',
+        'totalFeeLkr',
+        'paidLkr',
+        'lastPaidDate',
+        'remarksTa',
+        'remarksEn',
+        'ownerUid',
+        'ownerEmail'
+      ]) &&
+      isValidRegNo(data.regNo) &&
+      data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+      data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
+      (data.totalFeeLkr is int || data.totalFeeLkr is float) && data.totalFeeLkr >= 0 &&
+      (data.paidLkr is int || data.paidLkr is float) && data.paidLkr >= 0 &&
+      data.lastPaidDate is string && data.lastPaidDate.size() >= 1 && data.lastPaidDate.size() <= 60 &&
+      data.remarksTa is string && data.remarksTa.size() <= 300 &&
+      data.remarksEn is string && data.remarksEn.size() <= 300 &&
+      (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+      (!('ownerEmail' in data) || (data.ownerEmail is string && data.ownerEmail.size() <= 200));
+    }
+
+    function isValidElectionConfig(data) {
+      return data.keys().hasAll(['isVotingOpen', 'resultsReleaseTimeMillis']) &&
+        data.keys().hasOnly(['isVotingOpen', 'resultsReleaseTimeMillis']) &&
+        data.isVotingOpen is bool &&
+        data.resultsReleaseTimeMillis is int;
+    }
+
+    function isValidCandidate(data) {
+      return data.keys().hasAll([
+        'id',
+        'name',
+        'regNo',
+        'positionId',
+        'departmentId',
+        'manifestoTa',
+        'manifestoEn',
+        'avatarKey',
+        'voteCount'
+      ]) && data.keys().hasOnly([
+        'id',
+        'name',
+        'regNo',
+        'positionId',
+        'departmentId',
+        'manifestoTa',
+        'manifestoEn',
+        'avatarKey',
+        'voteCount'
+      ]) &&
+      data.id is int &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+      data.regNo is string && data.regNo.size() >= 1 && data.regNo.size() <= 25 &&
+      data.positionId is string && data.positionId.size() >= 1 && data.positionId.size() <= 40 &&
+      data.departmentId is string && data.departmentId.size() >= 1 && data.departmentId.size() <= 40 &&
+      data.manifestoTa is string && data.manifestoTa.size() >= 1 && data.manifestoTa.size() <= 1500 &&
+      data.manifestoEn is string && data.manifestoEn.size() >= 1 && data.manifestoEn.size() <= 1500 &&
+      data.avatarKey is string && data.avatarKey.size() >= 1 && data.avatarKey.size() <= 450000 &&
+      data.voteCount is int && data.voteCount >= 0;
+    }
+
+    function isValidVoterRecord(data) {
+      return data.keys().hasAll([
+        'voterKey',
+        'regNo',
+        'positionId',
+        'candidateId',
+        'voterUid',
+        'votedAt'
+      ]) && data.keys().hasOnly([
+        'voterKey',
+        'regNo',
+        'positionId',
+        'candidateId',
+        'voterUid',
+        'votedAt'
+      ]) &&
+      data.voterKey is string && data.voterKey.size() >= 1 && data.voterKey.size() <= 80 &&
+      isValidRegNo(data.regNo) &&
+      data.positionId is string && data.positionId.size() >= 1 && data.positionId.size() <= 40 &&
+      data.candidateId is int &&
+      data.voterUid is string && data.voterUid.size() >= 1 && data.voterUid.size() <= 128 &&
+      data.votedAt is timestamp;
+    }
+
+    function isValidCommitteeMember(data) {
+      return data.keys().hasAll(['regNo', 'name', 'roleTa', 'roleEn', 'appointedAtMillis']) &&
+        data.keys().hasOnly(['regNo', 'name', 'roleTa', 'roleEn', 'appointedAtMillis']) &&
+        isValidRegNo(data.regNo) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+        data.roleTa is string && data.roleTa.size() >= 1 && data.roleTa.size() <= 100 &&
+        data.roleEn is string && data.roleEn.size() >= 1 && data.roleEn.size() <= 100 &&
+        data.appointedAtMillis is int;
+    }
+
+    function isValidAttendanceCourse(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerRegNo',
+        'ownerUid',
+        'courseCode',
+        'courseTitleTa',
+        'courseTitleEn',
+        'attendedClasses',
+        'totalClasses'
+      ]) && data.keys().hasOnly([
+        'id',
+        'ownerRegNo',
+        'ownerUid',
+        'courseCode',
+        'courseTitleTa',
+        'courseTitleEn',
+        'attendedClasses',
+        'totalClasses'
+      ]) &&
+      data.id is int &&
+      data.ownerRegNo is string && data.ownerRegNo.size() >= 1 && data.ownerRegNo.size() <= 25 &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 30 &&
+      data.courseTitleTa is string && data.courseTitleTa.size() >= 1 && data.courseTitleTa.size() <= 150 &&
+      data.courseTitleEn is string && data.courseTitleEn.size() >= 1 && data.courseTitleEn.size() <= 150 &&
+      data.attendedClasses is int && data.attendedClasses >= 0 &&
+      data.totalClasses is int && data.totalClasses >= 0;
+    }
+
+    function isValidGpaCourse(data) {
+      return data.keys().hasAll([
+        'id',
+        'ownerRegNo',
+        'ownerUid',
+        'courseCode',
+        'courseTitle',
+        'credits',
+        'gradeLetter'
+      ]) && data.keys().hasOnly([
+        'id',
+        'ownerRegNo',
+        'ownerUid',
+        'courseCode',
+        'courseTitle',
+        'credits',
+        'gradeLetter'
+      ]) &&
+      data.id is int &&
+      data.ownerRegNo is string && data.ownerRegNo.size() >= 1 && data.ownerRegNo.size() <= 25 &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.courseCode is string && data.courseCode.size() >= 1 && data.courseCode.size() <= 30 &&
+      data.courseTitle is string && data.courseTitle.size() >= 1 && data.courseTitle.size() <= 150 &&
+      data.credits is int && data.credits >= 1 && data.credits <= 6 &&
+      data.gradeLetter is string && data.gradeLetter.size() >= 1 && data.gradeLetter.size() <= 4;
+    }
+
+    // 4. Collection Match Blocks
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    match /portalConfig/{configId} {
+      allow get: if isVerifiedUser() && isValidId(configId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(configId) && isValidPortalSettings(incoming()) && incoming().updatedAt == request.time;
+      allow update: if isAdmin() && isValidId(configId) && isValidPortalSettings(incoming()) && incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'logoDataUrl',
+          'heroImageDataUrl',
+          'brandWordmark',
+          'universityNameEn',
+          'universityNameTa',
+          'facultyNameEn',
+          'facultyNameTa',
+          'batchBadgeEn',
+          'batchBadgeTa',
+          'updatedAt'
+        ]);
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /admins/{uid} {
+      allow get: if isValidId(uid) && (isOwner(uid) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(uid) && isValidAdminRecord(incoming()) && incoming().uid == existing().uid && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(uid);
+    }
+
+    match /adminEmails/{emailKey} {
+      allow get: if isValidId(emailKey) && (isAdmin() || (isVerifiedUser() && existing().email == request.auth.token.email.lower()));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.email == request.auth.token.email.lower());
+      allow create: if isAdmin() && isValidId(emailKey) && isValidAdminEmailEntry(incoming()) && incoming().createdAt == request.time;
+      allow update: if isAdmin() && isValidId(emailKey) && isValidAdminEmailEntry(incoming()) && incoming().createdAt == existing().createdAt;
+      allow delete: if isAdmin() && isValidId(emailKey) && existing().isPrimary == false;
+    }
+
+    match /enrollments/{enrollmentId} {
+      allow get: if isValidId(enrollmentId) && (isAdmin() || (isVerifiedUser() && existing().applicantUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.applicantUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+        incoming().applicantUid == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().requestedAt == request.time;
+      allow update: if isValidId(enrollmentId) && isValidEnrollment(incoming()) &&
+        incoming().applicantUid == existing().applicantUid && (
+          (
+            isAdmin() &&
+            incoming().requestedAt == existing().requestedAt &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'name', 'trackId', 'hometown', 'phone', 'email', 'pinCode'])
+          ) ||
+          (
+            isVerifiedUser() &&
+            existing().applicantUid == request.auth.uid &&
+            existing().status == 'REJECTED' &&
+            incoming().status == 'PENDING' &&
+            incoming().requestedAt == request.time
+          )
+        );
+      allow delete: if isValidId(enrollmentId) && (isAdmin() || (isVerifiedUser() && existing().applicantUid == request.auth.uid));
+    }
+
+    match /studentsPublic/{regKey} {
+      allow get: if isVerifiedUser() && isValidId(regKey);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(regKey) && isValidStudentPublic(incoming());
+      allow update: if isAdmin() && isValidId(regKey) && isValidStudentPublic(incoming()) && incoming().regNo == existing().regNo;
+      allow delete: if isAdmin() && isValidId(regKey);
+    }
+
+    match /studentProfiles/{regKey} {
+      allow get: if isValidId(regKey) && (
+        isAdmin() ||
+        (isVerifiedUser() && (
+          ('ownerUid' in existing() && existing().ownerUid == request.auth.uid) ||
+          ('email' in existing() && existing().email == request.auth.token.email.lower())
+        ))
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          ('email' in resource.data && resource.data.email == request.auth.token.email.lower())
+        )
+      );
+      allow create: if isAdmin() && isValidId(regKey) && isValidStudentProfile(incoming());
+      allow update: if isValidId(regKey) && isValidStudentProfile(incoming()) && incoming().regNo == existing().regNo && (
+        isAdmin() ||
+        (
+          isVerifiedUser() &&
+          'email' in existing() &&
+          existing().email == request.auth.token.email.lower() &&
+          incoming().ownerUid == request.auth.uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid'])
+        )
+      );
+      allow delete: if isAdmin() && isValidId(regKey);
+    }
+
+    match /alerts/{alertId} {
+      allow get: if isVerifiedUser() && isValidId(alertId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(alertId) && isValidAlert(incoming());
+      allow update: if isAdmin() && isValidId(alertId) && isValidAlert(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /timetable/{slotId} {
+      allow get: if isValidId(slotId) && (
+        isAdmin() ||
+        (isVerifiedUser() && (
+          existing().isPersonal == false ||
+          ('ownerUid' in existing() && existing().ownerUid == request.auth.uid)
+        ))
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          resource.data.isPersonal == false ||
+          ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid)
+        )
+      );
+      allow create: if isVerifiedUser() && isValidId(slotId) && isValidTimetable(incoming()) && (
+        isAdmin() ||
+        (incoming().isPersonal == true && incoming().ownerUid == request.auth.uid)
+      );
+      allow update: if isVerifiedUser() && isValidId(slotId) && isValidTimetable(incoming()) && incoming().id == existing().id && (
+        isAdmin() ||
+        (
+          existing().isPersonal == true &&
+          incoming().isPersonal == true &&
+          'ownerUid' in existing() &&
+          existing().ownerUid == request.auth.uid &&
+          incoming().ownerUid == existing().ownerUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'dayOfWeek',
+            'startTime',
+            'endTime',
+            'subjectCode',
+            'subjectTitleTa',
+            'subjectTitleEn',
+            'lecturer',
+            'hallOrZoom'
+          ])
+        )
+      );
+      allow delete: if isValidId(slotId) && (
+        isAdmin() ||
+        (isVerifiedUser() && existing().isPersonal == true && 'ownerUid' in existing() && existing().ownerUid == request.auth.uid)
+      );
+    }
+
+    match /leads/{leadId} {
+      allow get: if isVerifiedUser() && isValidId(leadId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(leadId) && isValidTrackLead(incoming());
+      allow update: if isAdmin() && isValidId(leadId) && isValidTrackLead(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(leadId);
+    }
+
+    match /trackUpdates/{updateId} {
+      allow get: if isVerifiedUser() && isValidId(updateId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(updateId) && isValidTrackUpdate(incoming());
+      allow update: if isAdmin() && isValidId(updateId) && isValidTrackUpdate(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(updateId);
+    }
+
+    match /sharedNotes/{noteId} {
+      allow get: if isVerifiedUser() && isValidId(noteId);
+      allow list: if isVerifiedUser();
+      allow create: if isVerifiedUser() && isValidId(noteId) && isValidSharedNote(incoming()) &&
+        (isAdmin() || ('authorUid' in incoming() && incoming().authorUid == request.auth.uid));
+      allow update: if isVerifiedUser() && isValidId(noteId) && isValidSharedNote(incoming()) && incoming().id == existing().id && (
+        isAdmin() ||
+        (
+          'authorUid' in existing() &&
+          existing().authorUid == request.auth.uid &&
+          incoming().authorUid == existing().authorUid &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'title',
+            'subjectName',
+            'subjectCode',
+            'trackId',
+            'noteType',
+            'linkOrContent'
+          ])
+        )
+      );
+      allow delete: if isValidId(noteId) && (
+        isAdmin() ||
+        (isVerifiedUser() && 'authorUid' in existing() && existing().authorUid == request.auth.uid)
+      );
+    }
+
+    match /transactions/{txId} {
+      allow get: if isVerifiedUser() && isValidId(txId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(txId) && isValidTransaction(incoming());
+      allow update: if isAdmin() && isValidId(txId) && isValidTransaction(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(txId);
+    }
+
+    match /studentDues/{regKey} {
+      allow get: if isValidId(regKey) && (
+        isAdmin() ||
+        (isVerifiedUser() && (
+          ('ownerUid' in existing() && existing().ownerUid == request.auth.uid) ||
+          ('ownerEmail' in existing() && existing().ownerEmail == request.auth.token.email.lower())
+        ))
+      );
+      allow list: if isAdmin() || (
+        isVerifiedUser() && (
+          ('ownerUid' in resource.data && resource.data.ownerUid == request.auth.uid) ||
+          ('ownerEmail' in resource.data && resource.data.ownerEmail == request.auth.token.email.lower())
+        )
+      );
+      allow create: if isAdmin() && isValidId(regKey) && isValidStudentDue(incoming());
+      allow update: if isAdmin() && isValidId(regKey) && isValidStudentDue(incoming()) && incoming().regNo == existing().regNo;
+      allow delete: if isAdmin() && isValidId(regKey);
+    }
+
+    match /electionConfig/{configId} {
+      allow get: if isVerifiedUser() && isValidId(configId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(configId) && isValidElectionConfig(incoming());
+      allow update: if isAdmin() && isValidId(configId) && isValidElectionConfig(incoming());
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /candidates/{candidateId} {
+      allow get: if isVerifiedUser() && isValidId(candidateId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(candidateId) && isValidCandidate(incoming());
+      allow update: if isVerifiedUser() && isValidId(candidateId) && isValidCandidate(incoming()) && (
+        isAdmin() ||
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['voteCount']) &&
+          incoming().voteCount == existing().voteCount + 1 &&
+          existsAfter(/databases/$(database)/documents/voterRecords/$(request.auth.uid + '_' + existing().positionId))
+        )
+      );
+      allow delete: if isAdmin() && isValidId(candidateId);
+    }
+
+    match /voterRecords/{voterDocId} {
+      allow get: if isValidId(voterDocId) && (isAdmin() || (isVerifiedUser() && existing().voterUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.voterUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(voterDocId) && isValidVoterRecord(incoming()) &&
+        incoming().voterUid == request.auth.uid &&
+        voterDocId == (request.auth.uid + '_' + incoming().positionId) &&
+        incoming().votedAt == request.time &&
+        get(/databases/$(database)/documents/electionConfig/main).data.isVotingOpen == true &&
+        isApprovedVoter(incoming().regNo);
+      allow update: if isAdmin() && isValidId(voterDocId) && isValidVoterRecord(incoming());
+      allow delete: if isAdmin() && isValidId(voterDocId);
+    }
+
+    match /committeeMembers/{regKey} {
+      allow get: if isVerifiedUser() && isValidId(regKey);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(regKey) && isValidCommitteeMember(incoming());
+      allow update: if isAdmin() && isValidId(regKey) && isValidCommitteeMember(incoming()) && incoming().regNo == existing().regNo;
+      allow delete: if isAdmin() && isValidId(regKey);
+    }
+
+    match /attendanceCourses/{courseId} {
+      allow get: if isValidId(courseId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(courseId) && isValidAttendanceCourse(incoming()) &&
+        (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isVerifiedUser() && isValidId(courseId) && isValidAttendanceCourse(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid && (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['attendedClasses', 'totalClasses'])
+          )
+        );
+      allow delete: if isValidId(courseId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+
+    match /gpaCourses/{courseId} {
+      allow get: if isValidId(courseId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+      allow list: if isAdmin() || (isVerifiedUser() && resource.data.ownerUid == request.auth.uid);
+      allow create: if isVerifiedUser() && isValidId(courseId) && isValidGpaCourse(incoming()) &&
+        (isAdmin() || incoming().ownerUid == request.auth.uid);
+      allow update: if isVerifiedUser() && isValidId(courseId) && isValidGpaCourse(incoming()) &&
+        incoming().id == existing().id &&
+        incoming().ownerUid == existing().ownerUid && (
+          isAdmin() ||
+          (
+            existing().ownerUid == request.auth.uid &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['gradeLetter', 'credits', 'courseTitle', 'courseCode'])
+          )
+        );
+      allow delete: if isValidId(courseId) && (isAdmin() || (isVerifiedUser() && existing().ownerUid == request.auth.uid));
+    }
+  }
+}

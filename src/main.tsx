@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { registerSW } from 'virtual:pwa-register';
 import './index.css';
 import App from './App';
+import { ErrorBoundary } from './components/ErrorBoundary';
 import { FiaProvider } from './store/FiaContext';
 
 if (
@@ -14,8 +15,10 @@ if (
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
-    <FiaProvider>
-      <App />
-    </FiaProvider>
+    <ErrorBoundary>
+      <FiaProvider>
+        <App />
+      </FiaProvider>
+    </ErrorBoundary>
   </StrictMode>
 );
