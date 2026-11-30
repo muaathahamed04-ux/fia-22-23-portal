@@ -1,17 +1,24 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Image as ImageIcon,
   Lock,
   LockOpen,
   Mail,
   Pencil,
   Plus,
+  RotateCcw,
   ShieldCheck,
   Trash2,
+  Upload,
 } from 'lucide-react';
+import { SafeImage } from '../components/CommonComponents';
 import { PRIMARY_ADMIN_EMAIL } from '../data/seedData';
 import { useFia } from '../store/FiaContext';
+import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 import {
+  DEFAULT_PORTAL_SETTINGS,
+  type PortalSettings,
   type BaithulMaalTransaction,
   type ElectionCandidate,
   type ElectionCommitteeMember,
@@ -91,6 +98,9 @@ export const AdminPanelScreen: React.FC = () => {
     deleteCommitteeMember,
     saveStudentAccount,
     deleteStudentAccount,
+    portalSettings,
+    savePortalSettings,
+    resetPortalSettings,
     showFeedback,
   } = useFia();
 
@@ -148,6 +158,7 @@ export const AdminPanelScreen: React.FC = () => {
     strings.adminTabBaithulMaal,
     strings.adminTabElection,
     strings.adminTabStudents,
+    strings.adminTabBranding,
   ];
 
   const releaseLabel = formatReleaseTimestamp(resultsReleaseTimeMillis);
@@ -168,6 +179,11 @@ export const AdminPanelScreen: React.FC = () => {
             >
               <ArrowLeft className="h-5 w-5" />
             </button>
+            <SafeImage
+              src={portalSettings.logoDataUrl}
+              alt={portalSettings.brandWordmark}
+              className="h-8 w-8 shrink-0 rounded-full border border-[#F59E0B] object-cover"
+            />
             <h1 className="truncate text-base sm:text-lg font-bold">
               {strings.adminLockTitle}
             </h1>
@@ -791,6 +807,21 @@ export const AdminPanelScreen: React.FC = () => {
               </section>
             </div>
           )}
+
+          {/* TAB 6: LOGO, BANNER & PORTAL BRANDING */}
+          {adminTab === 6 && (
+            <AdminBrandingTab
+              portalSettings={portalSettings}
+              onSave={(next) => {
+                savePortalSettings(next);
+                showFeedback(strings.actionSavedToast);
+              }}
+              onReset={() => {
+                resetPortalSettings();
+                showFeedback(strings.actionSavedToast);
+              }}
+            />
+          )}
         </main>
       )}
 
@@ -976,3 +1007,286 @@ const AdminEditableRow: React.FC<{
     </div>
   </div>
 );
+
+const AdminBrandingTab: React.FC<{
+  portalSettings: PortalSettings;
+  onSave: (settings: PortalSettings) => void;
+  onReset: () => void;
+}> = ({ portalSettings, onSave, onReset }) => {
+  const { strings } = useFia();
+  const [draft, setDraft] = useState<PortalSettings>(portalSettings);
+
+  useEffect(() => {
+    setDraft(portalSettings);
+  }, [portalSettings]);
+
+  const handleLogoFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 320);
+      setDraft((prev) => ({ ...prev, logoDataUrl: dataUrl }));
+    } catch {
+      // Ignore invalid image file
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleHeroFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 1000);
+      setDraft((prev) => ({ ...prev, heroImageDataUrl: dataUrl }));
+    } catch {
+      // Ignore invalid image file
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const fieldCls =
+    'w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none';
+  const lblCls = 'mb-1 block text-xs font-semibold text-[#111827]';
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <ImageIcon className="h-5 w-5 text-[#D97706]" />
+          <h2 className="text-base font-bold text-[#111827]">
+            {strings.brandingSettingsTitle}
+          </h2>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            onReset();
+            setDraft({ ...DEFAULT_PORTAL_SETTINGS });
+          }}
+          data-testid="admin_branding_reset_all_btn"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-white px-3.5 py-2 text-xs font-bold text-[#4B5563] hover:bg-[#F3F1EC] transition-colors"
+        >
+          <RotateCcw className="h-3.5 w-3.5" />
+          <span>{strings.resetDefaultButton}</span>
+        </button>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        {/* Portal Logo / Emblem Editor */}
+        <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#064E3B]">
+              {strings.portalLogoLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  logoDataUrl: DEFAULT_PORTAL_SETTINGS.logoDataUrl,
+                }))
+              }
+              className="text-xs font-semibold text-[#B45309] hover:underline"
+            >
+              {strings.resetDefaultButton}
+            </button>
+          </div>
+
+          <div className="flex items-center gap-4">
+            <SafeImage
+              src={draft.logoDataUrl}
+              alt="Portal Logo Preview"
+              className="h-20 w-20 shrink-0 rounded-full border-2 border-[#F59E0B] object-cover"
+            />
+            <div className="flex-1 space-y-2">
+              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#047857] transition-colors">
+                <Upload className="h-3.5 w-3.5" />
+                <span>{strings.uploadImageButton}</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  onChange={handleLogoFile}
+                  data-testid="admin_logo_file_input"
+                  className="hidden"
+                />
+              </label>
+              <input
+                type="text"
+                value={draft.logoDataUrl}
+                onChange={(e) =>
+                  setDraft((prev) => ({ ...prev, logoDataUrl: e.target.value }))
+                }
+                placeholder={strings.imageUrlPlaceholder}
+                className={fieldCls}
+              />
+            </div>
+          </div>
+        </div>
+
+        {/* Hero Banner Image Editor */}
+        <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4 space-y-3">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm font-bold text-[#064E3B]">
+              {strings.portalHeroLabel}
+            </span>
+            <button
+              type="button"
+              onClick={() =>
+                setDraft((prev) => ({
+                  ...prev,
+                  heroImageDataUrl: DEFAULT_PORTAL_SETTINGS.heroImageDataUrl,
+                }))
+              }
+              className="text-xs font-semibold text-[#B45309] hover:underline"
+            >
+              {strings.resetDefaultButton}
+            </button>
+          </div>
+
+          <SafeImage
+            src={draft.heroImageDataUrl}
+            alt="Hero Banner Preview"
+            className="h-28 w-full rounded-xl border border-[#E5E0D5] object-cover"
+          />
+
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#047857] transition-colors shrink-0">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{strings.uploadImageButton}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handleHeroFile}
+                data-testid="admin_hero_file_input"
+                className="hidden"
+              />
+            </label>
+            <input
+              type="text"
+              value={draft.heroImageDataUrl}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  heroImageDataUrl: e.target.value,
+                }))
+              }
+              placeholder={strings.imageUrlPlaceholder}
+              className="flex-1 min-w-[180px] rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+            />
+          </div>
+        </div>
+      </div>
+
+      {/* Portal Titles & Badges */}
+      <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4 space-y-3">
+        <div>
+          <label className={lblCls}>{strings.brandWordmarkLabel}</label>
+          <input
+            type="text"
+            value={draft.brandWordmark}
+            onChange={(e) =>
+              setDraft((prev) => ({ ...prev, brandWordmark: e.target.value }))
+            }
+            data-testid="admin_brand_wordmark_input"
+            className={fieldCls}
+          />
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className={lblCls}>{strings.universityNameEnLabel}</label>
+            <input
+              type="text"
+              value={draft.universityNameEn}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  universityNameEn: e.target.value,
+                }))
+              }
+              className={fieldCls}
+            />
+          </div>
+          <div>
+            <label className={lblCls}>{strings.universityNameTaLabel}</label>
+            <input
+              type="text"
+              value={draft.universityNameTa}
+              onChange={(e) =>
+                setDraft((prev) => ({
+                  ...prev,
+                  universityNameTa: e.target.value,
+                }))
+              }
+              className={fieldCls}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className={lblCls}>{strings.facultyNameEnLabel}</label>
+            <input
+              type="text"
+              value={draft.facultyNameEn}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, facultyNameEn: e.target.value }))
+              }
+              className={fieldCls}
+            />
+          </div>
+          <div>
+            <label className={lblCls}>{strings.facultyNameTaLabel}</label>
+            <input
+              type="text"
+              value={draft.facultyNameTa}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, facultyNameTa: e.target.value }))
+              }
+              className={fieldCls}
+            />
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div>
+            <label className={lblCls}>{strings.batchBadgeEnLabel}</label>
+            <input
+              type="text"
+              value={draft.batchBadgeEn}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, batchBadgeEn: e.target.value }))
+              }
+              className={fieldCls}
+            />
+          </div>
+          <div>
+            <label className={lblCls}>{strings.batchBadgeTaLabel}</label>
+            <input
+              type="text"
+              value={draft.batchBadgeTa}
+              onChange={(e) =>
+                setDraft((prev) => ({ ...prev, batchBadgeTa: e.target.value }))
+              }
+              className={fieldCls}
+            />
+          </div>
+        </div>
+
+        <div className="flex justify-end pt-2">
+          <button
+            type="button"
+            onClick={() => onSave(draft)}
+            data-testid="admin_branding_save_btn"
+            className="rounded-xl bg-[#064E3B] px-6 py-2.5 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
+          >
+            {strings.saveLabel}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};

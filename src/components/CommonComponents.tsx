@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Calculator,
   FileText,
@@ -22,6 +22,7 @@ import {
   type DepartmentId,
   DEPARTMENTS,
   type MainTab,
+  type PortalSettings,
   getDegreeTypeTitle,
   getDepartmentTitle,
   getTrackTitle,
@@ -35,6 +36,10 @@ export const SafeImage: React.FC<{
   fallbackText?: string;
 }> = ({ src, alt, className = '', fallbackText }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (failed) {
     return (
@@ -100,6 +105,7 @@ export const LanguageTogglePill: React.FC<{
 export const FiaTopHeader: React.FC<{
   language: AppLanguage;
   strings: AppStrings;
+  portalSettings: PortalSettings;
   loggedInRegNo: string | null;
   activeTab: MainTab;
   onSelectTab: (tab: MainTab) => void;
@@ -111,6 +117,7 @@ export const FiaTopHeader: React.FC<{
 }> = ({
   language,
   strings,
+  portalSettings,
   loggedInRegNo,
   activeTab,
   onSelectTab,
@@ -138,8 +145,8 @@ export const FiaTopHeader: React.FC<{
           className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-[#F59E0B] rounded-lg"
         >
           <SafeImage
-            src="/images/ic_fia_emblem_art.jpg"
-            alt="FIA Emblem"
+            src={portalSettings.logoDataUrl}
+            alt={portalSettings.brandWordmark}
             fallbackText="FIA"
             className="h-9 w-9 shrink-0 rounded-full border-[1.5px] border-[#F59E0B] object-cover"
           />
@@ -148,10 +155,13 @@ export const FiaTopHeader: React.FC<{
               className="truncate text-base font-bold text-white leading-tight"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              SEUSL • FIA 22/23
+              {portalSettings.brandWordmark}
             </div>
             <div className="truncate font-mono text-[11px] text-[#FDE68A]">
-              {loggedInRegNo ?? strings.facultySubtitle}
+              {loggedInRegNo ??
+                (language === 'ta'
+                  ? portalSettings.facultyNameTa
+                  : portalSettings.facultyNameEn)}
             </div>
           </div>
         </button>

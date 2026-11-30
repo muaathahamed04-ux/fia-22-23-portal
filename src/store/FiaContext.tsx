@@ -22,6 +22,7 @@ import {
   type AppLanguage,
   type AttendanceCourse,
   type BaithulMaalTransaction,
+  DEFAULT_PORTAL_SETTINGS,
   type DegreeTypeId,
   type DepartmentId,
   type ElectionCandidate,
@@ -29,6 +30,7 @@ import {
   type GpaCourse,
   type MainTab,
   type PinnedAlert,
+  type PortalSettings,
   REG_NO_REGEX,
   type SecondaryDestination,
   type SharedNote,
@@ -48,6 +50,7 @@ const STORAGE_KEY = 'fia_2223_portal_store_v1';
 
 interface PersistedData {
   language: AppLanguage;
+  languageChosenByUser: boolean;
   isVotingOpen: boolean;
   loggedInRegNo: string | null;
   resultsReleaseTimeMillis: number;
@@ -65,11 +68,13 @@ interface PersistedData {
   directory: StudentDirectoryEntry[];
   committeeMembers: ElectionCommitteeMember[];
   adminEmails: string[];
+  portalSettings: PortalSettings;
 }
 
 function createInitialPersistedData(): PersistedData {
   return {
-    language: 'ta',
+    language: 'en',
+    languageChosenByUser: false,
     isVotingOpen: true,
     loggedInRegNo: null,
     resultsReleaseTimeMillis: Date.now() + 2 * 60 * 60 * 1000,
@@ -87,6 +92,7 @@ function createInitialPersistedData(): PersistedData {
     directory: seedDirectory(),
     committeeMembers: seedElectionCommittee(),
     adminEmails: [PRIMARY_ADMIN_EMAIL],
+    portalSettings: { ...DEFAULT_PORTAL_SETTINGS },
   };
 }
 
@@ -96,8 +102,10 @@ function loadFromStorage(): PersistedData {
     if (!raw) return createInitialPersistedData();
     const parsed = JSON.parse(raw) as Partial<PersistedData>;
     const defaults = createInitialPersistedData();
+    const languageChosenByUser = parsed.languageChosenByUser === true;
     return {
-      language: parsed.language === 'en' ? 'en' : 'ta',
+      language: languageChosenByUser && parsed.language === 'ta' ? 'ta' : 'en',
+      languageChosenByUser,
       isVotingOpen: typeof parsed.isVotingOpen === 'boolean' ? parsed.isVotingOpen : true,
       loggedInRegNo: parsed.loggedInRegNo ?? null,
       resultsReleaseTimeMillis:
@@ -135,6 +143,9 @@ function loadFromStorage(): PersistedData {
             ])
           )
         : defaults.adminEmails,
+      portalSettings: parsed.portalSettings
+        ? { ...DEFAULT_PORTAL_SETTINGS, ...parsed.portalSettings }
+        : defaults.portalSettings,
     };
   } catch {
     return createInitialPersistedData();
@@ -176,6 +187,7 @@ export interface FiaContextValue {
   isAdminUnlocked: boolean;
   isCurrentStudentAdmin: boolean;
   adminEmails: string[];
+  portalSettings: PortalSettings;
   totalIncomeLkr: number;
   totalExpenseLkr: number;
   currentBalanceLkr: number;
@@ -247,6 +259,8 @@ export interface FiaContextValue {
   deleteCommitteeMember: (regNo: string) => void;
   saveStudentAccount: (student: StudentDirectoryEntry) => void;
   deleteStudentAccount: (regNo: string) => void;
+  savePortalSettings: (settings: PortalSettings) => void;
+  resetPortalSettings: () => void;
 }
 
 const FiaContext = createContext<FiaContextValue | null>(null);
@@ -383,6 +397,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setData((prev) => ({
       ...prev,
       language: prev.language === 'ta' ? 'en' : 'ta',
+      languageChosenByUser: true,
     }));
   }, []);
 
@@ -1054,6 +1069,28 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const savePortalSettings = useCallback((settings: PortalSettings) => {
+    setData((prev) => ({
+      ...prev,
+      portalSettings: {
+        ...DEFAULT_PORTAL_SETTINGS,
+        ...settings,
+        logoDataUrl: settings.logoDataUrl.trim() || DEFAULT_PORTAL_SETTINGS.logoDataUrl,
+        heroImageDataUrl:
+          settings.heroImageDataUrl.trim() || DEFAULT_PORTAL_SETTINGS.heroImageDataUrl,
+        brandWordmark:
+          settings.brandWordmark.trim() || DEFAULT_PORTAL_SETTINGS.brandWordmark,
+      },
+    }));
+  }, []);
+
+  const resetPortalSettings = useCallback(() => {
+    setData((prev) => ({
+      ...prev,
+      portalSettings: { ...DEFAULT_PORTAL_SETTINGS },
+    }));
+  }, []);
+
   const value: FiaContextValue = {
     language: data.language,
     strings,
@@ -1085,6 +1122,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     isAdminUnlocked,
     isCurrentStudentAdmin,
     adminEmails: data.adminEmails,
+    portalSettings: data.portalSettings,
     totalIncomeLkr,
     totalExpenseLkr,
     currentBalanceLkr,
@@ -1139,6 +1177,8 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteCommitteeMember,
     saveStudentAccount,
     deleteStudentAccount,
+    savePortalSettings,
+    resetPortalSettings,
   };
 
   return <FiaContext.Provider value={value}>{children}</FiaContext.Provider>;

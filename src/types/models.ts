@@ -290,6 +290,30 @@ export interface ElectionCommitteeMember {
   appointedAtMillis: number;
 }
 
+export interface PortalSettings {
+  logoDataUrl: string;
+  heroImageDataUrl: string;
+  brandWordmark: string;
+  universityNameEn: string;
+  universityNameTa: string;
+  facultyNameEn: string;
+  facultyNameTa: string;
+  batchBadgeEn: string;
+  batchBadgeTa: string;
+}
+
+export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
+  logoDataUrl: '/images/ic_fia_emblem_art.jpg',
+  heroImageDataUrl: '/images/img_fia_hero.jpg',
+  brandWordmark: 'SEUSL • FIA 22/23',
+  universityNameEn: 'South Eastern University of Sri Lanka (SEUSL)',
+  universityNameTa: 'இலங்கை தென்கிழக்குப் பல்கலைக்கழகம் (SEUSL)',
+  facultyNameEn: 'Faculty of Islamic Studies & Arabic Language (FIA)',
+  facultyNameTa: 'இஸ்லாமிய கற்கைகள் & அரபு மொழி பீடம் (FIA)',
+  batchBadgeEn: '22/23 Batch • 2nd Year',
+  batchBadgeTa: '22/23 தொகுதி • 2ம் வருடம்',
+};
+
 export type StudentLoginResult =
   | { status: 'SUCCESS'; student: StudentDirectoryEntry }
   | { status: 'INVALID_REG_FORMAT' }

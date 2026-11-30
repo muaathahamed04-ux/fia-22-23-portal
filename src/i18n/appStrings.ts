@@ -231,6 +231,21 @@ export interface AppStrings {
   primaryAdminBadge: string;
   authorizedAdminUnlockBanner: string;
   instantAdminUnlockBtn: string;
+  adminTabBranding: string;
+  brandingSettingsTitle: string;
+  portalLogoLabel: string;
+  portalHeroLabel: string;
+  brandWordmarkLabel: string;
+  universityNameEnLabel: string;
+  universityNameTaLabel: string;
+  facultyNameEnLabel: string;
+  facultyNameTaLabel: string;
+  batchBadgeEnLabel: string;
+  batchBadgeTaLabel: string;
+  uploadImageButton: string;
+  resetDefaultButton: string;
+  imageUrlPlaceholder: string;
+  candidatePhotoLabel: string;
 }
 
 const tamilStrings: AppStrings = {
@@ -456,6 +471,21 @@ const tamilStrings: AppStrings = {
   primaryAdminBadge: 'முதன்மை Admin',
   authorizedAdminUnlockBanner: 'அங்கீகரிக்கப்பட்ட Admin கணக்கு கண்டறியப்பட்டது:',
   instantAdminUnlockBtn: 'உடனடியாக Admin திறக்கவும்',
+  adminTabBranding: 'லோகோ & தளம்',
+  brandingSettingsTitle: 'லோகோ, பேனர் & தள விபரங்கள்',
+  portalLogoLabel: 'தள லோகோ (Logo / Emblem)',
+  portalHeroLabel: 'முகப்புப் பேனர் படம் (Hero Banner)',
+  brandWordmarkLabel: 'மேல் தலைப்பு பெயர் (Brand Header)',
+  universityNameEnLabel: 'பல்கலைக்கழகப் பெயர் (English)',
+  universityNameTaLabel: 'பல்கலைக்கழகப் பெயர் (தமிழ்)',
+  facultyNameEnLabel: 'பீடப் பெயர் (English)',
+  facultyNameTaLabel: 'பீடப் பெயர் (தமிழ்)',
+  batchBadgeEnLabel: 'தொகுதி Badge (English)',
+  batchBadgeTaLabel: 'தொகுதி Badge (தமிழ்)',
+  uploadImageButton: 'படம் பதிவேற்று',
+  resetDefaultButton: 'பழையபடி மீட்டமை',
+  imageUrlPlaceholder: 'அல்லது படத்தின் URL / path ஒட்டவும்...',
+  candidatePhotoLabel: 'வேட்பாளர் புகைப்படம் (விருப்பமானால்)',
 };
 
 const englishStrings: AppStrings = {
@@ -681,6 +711,21 @@ const englishStrings: AppStrings = {
   primaryAdminBadge: 'Primary Admin',
   authorizedAdminUnlockBanner: 'Authorized Admin account detected:',
   instantAdminUnlockBtn: 'Unlock Admin Console',
+  adminTabBranding: 'Logo & Portal',
+  brandingSettingsTitle: 'Logo, Banner & Portal Branding',
+  portalLogoLabel: 'Portal Logo / Emblem',
+  portalHeroLabel: 'Hero Banner Image',
+  brandWordmarkLabel: 'Header Brand Title',
+  universityNameEnLabel: 'University Banner (English)',
+  universityNameTaLabel: 'University Banner (Tamil)',
+  facultyNameEnLabel: 'Faculty Title (English)',
+  facultyNameTaLabel: 'Faculty Title (Tamil)',
+  batchBadgeEnLabel: 'Batch Badge (English)',
+  batchBadgeTaLabel: 'Batch Badge (Tamil)',
+  uploadImageButton: 'Upload Image',
+  resetDefaultButton: 'Reset Default',
+  imageUrlPlaceholder: 'Or paste image URL / path...',
+  candidatePhotoLabel: 'Candidate Photo (Optional)',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

@@ -88,6 +88,13 @@ export const ElectionHubScreen: React.FC = () => {
     ELECTION_POSITIONS[0];
 
   const getAvatarSrc = (avatarKey: string) => {
+    if (
+      avatarKey.startsWith('data:') ||
+      avatarKey.startsWith('http') ||
+      avatarKey.startsWith('/')
+    ) {
+      return avatarKey;
+    }
     if (avatarKey === 'female_1') return '/images/img_candidate_female_1.jpg';
     if (avatarKey === 'male_2') return '/images/img_candidate_male_2.jpg';
     return '/images/img_candidate_male_1.jpg';

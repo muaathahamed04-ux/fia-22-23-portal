@@ -15,6 +15,7 @@ export const App: React.FC = () => {
   const {
     language,
     strings,
+    portalSettings,
     loggedInRegNo,
     activeTab,
     secondaryDestination,
@@ -26,6 +27,17 @@ export const App: React.FC = () => {
     logoutStudent,
     clearFeedback,
   } = useFia();
+
+  useEffect(() => {
+    document.title = `${portalSettings.brandWordmark} – ${portalSettings.universityNameEn}`;
+    const resolvedIcon = portalSettings.logoDataUrl.startsWith('/')
+      ? `${import.meta.env.BASE_URL}${portalSettings.logoDataUrl.slice(1)}`
+      : portalSettings.logoDataUrl;
+    const iconLink = document.querySelector<HTMLLinkElement>("link[rel='icon']");
+    if (iconLink && resolvedIcon) {
+      iconLink.href = resolvedIcon;
+    }
+  }, [portalSettings]);
 
   useEffect(() => {
     if (!feedbackMessage) return;
@@ -78,6 +90,7 @@ export const App: React.FC = () => {
       <FiaTopHeader
         language={language}
         strings={strings}
+        portalSettings={portalSettings}
         loggedInRegNo={loggedInRegNo}
         activeTab={activeTab}
         onSelectTab={selectTab}

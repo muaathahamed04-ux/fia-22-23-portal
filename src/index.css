@@ -24,7 +24,7 @@
 @theme {
   --font-display: "Playfair Display", "Playfair Display Local", Georgia, serif;
   --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Local", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
-  --font-mono: "JetBrains Mono", "JetBrains Mono Local", ui-monospace, SFMono-Regular, monospace;
+  --font-mono: "Plus Jakarta Sans", "Plus Jakarta Sans Local", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
 
   --color-emerald-950: #022C22;
   --color-emerald-900: #064E3B;
@@ -54,6 +54,11 @@
     background-color: #FAF9F6;
     color: #111827;
   }
+}
+
+.font-mono {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.015em;
 }
 
 .tabular-nums {

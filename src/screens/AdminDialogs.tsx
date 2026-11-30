@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
+import { Upload } from 'lucide-react';
+import { SafeImage } from '../components/CommonComponents';
 import { Modal } from '../components/Modal';
 import { useFia } from '../store/FiaContext';
+import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 import {
   ACADEMIC_TRACKS,
   type AcademicTrackId,
@@ -947,7 +950,32 @@ export const AdminCandidateDialog: React.FC<{
   );
   const [manifestoTa, setManifestoTa] = useState(initial?.manifestoTa ?? '');
   const [manifestoEn, setManifestoEn] = useState(initial?.manifestoEn ?? '');
+  const [avatarKey, setAvatarKey] = useState(initial?.avatarKey ?? 'male_1');
   const [votes, setVotes] = useState((initial?.voteCount ?? 0).toString());
+
+  const resolvedPreviewSrc =
+    avatarKey.startsWith('data:') ||
+    avatarKey.startsWith('http') ||
+    avatarKey.startsWith('/')
+      ? avatarKey
+      : avatarKey === 'female_1'
+        ? '/images/img_candidate_female_1.jpg'
+        : avatarKey === 'male_2'
+          ? '/images/img_candidate_male_2.jpg'
+          : '/images/img_candidate_male_1.jpg';
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 320);
+      setAvatarKey(dataUrl);
+    } catch {
+      // Ignore invalid image file
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSave = () => {
     if (!name.trim() || !regNo.trim()) return;
@@ -959,7 +987,7 @@ export const AdminCandidateDialog: React.FC<{
       departmentId: deptId,
       manifestoTa: manifestoTa.trim() || manifestoEn.trim(),
       manifestoEn: manifestoEn.trim() || manifestoTa.trim(),
-      avatarKey: initial?.avatarKey ?? 'male_1',
+      avatarKey: avatarKey.trim() || 'male_1',
       voteCount: Number.parseInt(votes, 10) || 0,
     });
   };
@@ -1054,6 +1082,46 @@ export const AdminCandidateDialog: React.FC<{
           onChange={(e) => setManifestoEn(e.target.value)}
           className={inputCls}
         />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.candidatePhotoLabel}</label>
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+          <SafeImage
+            src={resolvedPreviewSrc}
+            alt={name || 'Candidate'}
+            className="h-12 w-12 shrink-0 rounded-full border-2 border-[#F59E0B] object-cover"
+          />
+          <div className="flex flex-wrap items-center gap-1.5 flex-1">
+            {[
+              { id: 'male_1', label: 'Avatar 1' },
+              { id: 'male_2', label: 'Avatar 2' },
+              { id: 'female_1', label: 'Avatar 3' },
+            ].map((preset) => (
+              <button
+                key={preset.id}
+                type="button"
+                onClick={() => setAvatarKey(preset.id)}
+                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                  avatarKey === preset.id
+                    ? 'border-[#064E3B] bg-[#064E3B] text-white'
+                    : 'border-[#E5E0D5] bg-white text-[#4B5563]'
+                }`}
+              >
+                {preset.label}
+              </button>
+            ))}
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#F59E0B]/60 bg-[#FEF3C7] px-2.5 py-1 text-xs font-bold text-[#B45309] hover:bg-[#FDE68A]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{strings.uploadImageButton}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+            </label>
+          </div>
+        </div>
       </div>
       <div>
         <label className={labelCls}>{strings.votesLabel}</label>

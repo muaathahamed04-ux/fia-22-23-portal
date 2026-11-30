@@ -35,6 +35,7 @@ export const HomeScreen: React.FC = () => {
   const {
     language,
     strings,
+    portalSettings,
     currentStudent,
     selectedDepartment,
     selectedDegreeType,
@@ -80,8 +81,12 @@ export const HomeScreen: React.FC = () => {
       {/* 1. Executive Hero Card */}
       <section className="relative h-48 sm:h-52 w-full overflow-hidden rounded-2xl shadow-sm">
         <SafeImage
-          src="/images/img_fia_hero.jpg"
-          alt={strings.universityBanner}
+          src={portalSettings.heroImageDataUrl}
+          alt={
+            language === 'ta'
+              ? portalSettings.universityNameTa
+              : portalSettings.universityNameEn
+          }
           className="h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-[#022C22]/95 via-[#064E3B]/82 to-[#064E3B]/45 p-5 sm:p-6 flex flex-col justify-between">
@@ -89,19 +94,25 @@ export const HomeScreen: React.FC = () => {
             <span className="inline-flex items-center rounded-full border border-[#F59E0B]/70 bg-[#F59E0B]/20 px-3 py-1 text-xs font-bold text-[#FDE68A]">
               {currentStudent
                 ? `${currentStudent.name} • ${currentStudent.regNo}`
-                : strings.batchBadge}
+                : language === 'ta'
+                  ? portalSettings.batchBadgeTa
+                  : portalSettings.batchBadgeEn}
             </span>
           </div>
 
           <div className="space-y-1 max-w-2xl">
             <p className="text-xs font-semibold text-[#FDE68A] truncate">
-              {strings.universityBanner}
+              {language === 'ta'
+                ? portalSettings.universityNameTa
+                : portalSettings.universityNameEn}
             </p>
             <h1
               className="text-xl sm:text-2xl font-bold text-white leading-snug"
               style={{ fontFamily: 'var(--font-display)' }}
             >
-              {strings.facultySubtitle}
+              {language === 'ta'
+                ? portalSettings.facultyNameTa
+                : portalSettings.facultyNameEn}
             </h1>
           </div>
 

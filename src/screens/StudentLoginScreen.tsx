@@ -9,6 +9,7 @@ export const StudentLoginScreen: React.FC = () => {
   const {
     language,
     strings,
+    portalSettings,
     toggleLanguage,
     loginStudent,
     registerStudent,
@@ -54,8 +55,12 @@ export const StudentLoginScreen: React.FC = () => {
       {/* Luxury Emerald Hero Banner */}
       <div className="relative h-60 w-full overflow-hidden">
         <SafeImage
-          src="/images/img_fia_hero.jpg"
-          alt={strings.universityBanner}
+          src={portalSettings.heroImageDataUrl}
+          alt={
+            language === 'ta'
+              ? portalSettings.universityNameTa
+              : portalSettings.universityNameEn
+          }
           className="h-full w-full object-cover"
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#022C22]/90 via-[#064E3B]/88 to-[#022C22]/96">
@@ -78,22 +83,28 @@ export const StudentLoginScreen: React.FC = () => {
 
             <div className="flex items-center gap-3.5">
               <SafeImage
-                src="/images/ic_fia_emblem_art.jpg"
-                alt="FIA Crest"
+                src={portalSettings.logoDataUrl}
+                alt={portalSettings.brandWordmark}
                 className="h-14 w-14 shrink-0 rounded-full border-2 border-[#F59E0B] object-cover"
               />
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-[#FDE68A]">
-                  {strings.universityBanner}
+                  {language === 'ta'
+                    ? portalSettings.universityNameTa
+                    : portalSettings.universityNameEn}
                 </p>
                 <h1
                   className="text-lg sm:text-xl font-bold text-white leading-snug"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
-                  {strings.facultySubtitle}
+                  {language === 'ta'
+                    ? portalSettings.facultyNameTa
+                    : portalSettings.facultyNameEn}
                 </h1>
                 <p className="font-mono text-[11px] text-[#D1FAE5]">
-                  {strings.batchBadge}
+                  {language === 'ta'
+                    ? portalSettings.batchBadgeTa
+                    : portalSettings.batchBadgeEn}
                 </p>
               </div>
             </div>
