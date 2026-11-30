@@ -11,6 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { AppStrings } from '../i18n/appStrings';
+import { PWAInstallButton } from './PWAInstallButton';
 import {
   ACADEMIC_TRACKS,
   type AcademicTrackId,
@@ -179,8 +180,9 @@ export const FiaTopHeader: React.FC<{
           })}
         </nav>
 
-        {/* Zone 3: Language & Utility / Admin / Logout Actions */}
-        <div className="flex shrink-0 items-center gap-1">
+        {/* Zone 3: Install App, Language & Utility / Admin / Logout Actions */}
+        <div className="flex shrink-0 items-center gap-1.5">
+          <PWAInstallButton />
           <LanguageTogglePill language={language} onToggle={onToggleLanguage} />
 
           <button

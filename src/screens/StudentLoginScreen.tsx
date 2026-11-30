@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { IdCard, KeyRound, Lock, Mail, Shield, ShieldCheck, User } from 'lucide-react';
 import { LanguageTogglePill, SafeImage } from '../components/CommonComponents';
+import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFia } from '../store/FiaContext';
 import { ACADEMIC_TRACKS, type AcademicTrackId } from '../types/models';
 
@@ -59,8 +60,11 @@ export const StudentLoginScreen: React.FC = () => {
         />
         <div className="absolute inset-0 bg-gradient-to-b from-[#022C22]/90 via-[#064E3B]/88 to-[#022C22]/96">
           <div className="mx-auto flex h-full max-w-4xl flex-col justify-between px-4 py-4 sm:px-6">
-            <div className="flex items-center justify-between gap-3">
-              <LanguageTogglePill language={language} onToggle={toggleLanguage} />
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <LanguageTogglePill language={language} onToggle={toggleLanguage} />
+                <PWAInstallButton />
+              </div>
               <button
                 type="button"
                 onClick={() => openSecondary('ADMIN_PANEL')}

@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { FiaBottomBar, FiaTopHeader } from './components/CommonComponents';
+import { OfflineIndicator } from './components/PWAInstallButton';
 import { AdminPanelScreen } from './screens/AdminPanelScreen';
 import { BaithulMaalScreen } from './screens/BaithulMaalScreen';
 import { ElectionHubScreen } from './screens/ElectionHubScreen';
@@ -46,6 +47,7 @@ export const App: React.FC = () => {
     return (
       <>
         <AdminPanelScreen />
+        <OfflineIndicator />
         {toastBanner}
       </>
     );
@@ -55,6 +57,7 @@ export const App: React.FC = () => {
     return (
       <>
         <StudentLoginScreen />
+        <OfflineIndicator />
         {toastBanner}
       </>
     );
@@ -64,6 +67,7 @@ export const App: React.FC = () => {
     return (
       <>
         <UtilitiesScreen />
+        <OfflineIndicator />
         {toastBanner}
       </>
     );
@@ -98,6 +102,7 @@ export const App: React.FC = () => {
         onSelectTab={selectTab}
       />
 
+      <OfflineIndicator />
       {toastBanner}
     </div>
   );
