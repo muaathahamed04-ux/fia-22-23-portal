@@ -27,6 +27,7 @@ import {
   type DepartmentId,
   type ElectionCandidate,
   type ElectionCommitteeMember,
+  type EnrollmentRequest,
   type GpaCourse,
   type MainTab,
   type PinnedAlert,
@@ -66,6 +67,7 @@ interface PersistedData {
   attendanceCourses: AttendanceCourse[];
   gpaCourses: GpaCourse[];
   directory: StudentDirectoryEntry[];
+  pendingEnrollments: EnrollmentRequest[];
   committeeMembers: ElectionCommitteeMember[];
   adminEmails: string[];
   portalSettings: PortalSettings;
@@ -90,8 +92,9 @@ function createInitialPersistedData(): PersistedData {
     attendanceCourses: seedAttendanceCourses(),
     gpaCourses: seedGpaCourses(),
     directory: seedDirectory(),
+    pendingEnrollments: [],
     committeeMembers: seedElectionCommittee(),
-    adminEmails: [PRIMARY_ADMIN_EMAIL],
+    adminEmails: [PRIMARY_ADMIN_EMAIL, 'muaathahamed04@gmail.com'],
     portalSettings: { ...DEFAULT_PORTAL_SETTINGS },
   };
 }
@@ -132,6 +135,9 @@ function loadFromStorage(): PersistedData {
               : s
           )
         : defaults.directory,
+      pendingEnrollments: Array.isArray(parsed.pendingEnrollments)
+        ? parsed.pendingEnrollments
+        : [],
       committeeMembers: Array.isArray(parsed.committeeMembers)
         ? parsed.committeeMembers
         : defaults.committeeMembers,
@@ -139,6 +145,7 @@ function loadFromStorage(): PersistedData {
         ? Array.from(
             new Set([
               PRIMARY_ADMIN_EMAIL,
+              'muaathahamed04@gmail.com',
               ...parsed.adminEmails.map((e) => e.trim().toLowerCase()).filter(Boolean),
             ])
           )
@@ -175,6 +182,7 @@ export interface FiaContextValue {
   candidates: ElectionCandidate[];
   voterRecords: VoterRecord[];
   directory: StudentDirectoryEntry[];
+  pendingEnrollments: EnrollmentRequest[];
   myPersonalTimetable: TimetableEntry[];
   myStudentDue: StudentDue | null;
   myAttendanceCourses: AttendanceCourse[];
@@ -259,6 +267,9 @@ export interface FiaContextValue {
   deleteCommitteeMember: (regNo: string) => void;
   saveStudentAccount: (student: StudentDirectoryEntry) => void;
   deleteStudentAccount: (regNo: string) => void;
+  approveEnrollment: (regNo: string) => void;
+  rejectEnrollment: (regNo: string) => void;
+  deleteEnrollmentRequest: (regNo: string) => void;
   savePortalSettings: (settings: PortalSettings) => void;
   resetPortalSettings: () => void;
 }
@@ -406,7 +417,18 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       const cleanReg = regNo.trim().toUpperCase();
       if (!REG_NO_REGEX.test(cleanReg)) return { status: 'INVALID_REG_FORMAT' };
       const student = data.directory.find((s) => s.regNo.toUpperCase() === cleanReg);
-      if (!student) return { status: 'NOT_REGISTERED' };
+      if (!student) {
+        const enrollment = data.pendingEnrollments.find(
+          (e) => e.regNo.toUpperCase() === cleanReg
+        );
+        if (enrollment) {
+          if (enrollment.status === 'REJECTED') {
+            return { status: 'REJECTED', regNo: cleanReg };
+          }
+          return { status: 'PENDING_APPROVAL', regNo: cleanReg };
+        }
+        return { status: 'NOT_REGISTERED' };
+      }
       if (student.pinCode !== pin.trim()) return { status: 'WRONG_PIN' };
 
       setData((prev) => {
@@ -448,7 +470,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
       return { status: 'SUCCESS', student };
     },
-    [data.directory]
+    [data.directory, data.pendingEnrollments]
   );
 
   const registerStudent = useCallback(
@@ -463,84 +485,47 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     ): StudentLoginResult => {
       const cleanReg = regNo.trim().toUpperCase();
       if (!REG_NO_REGEX.test(cleanReg)) return { status: 'INVALID_REG_FORMAT' };
-      const cleanPin = pin.trim() || '1234';
-      const cleanEmail = email?.trim().toLowerCase() || undefined;
-      const isAuthorizedAdmin = Boolean(
-        cleanEmail && data.adminEmails.includes(cleanEmail)
+
+      const cleanName = name.trim();
+      const cleanPhone = phone.trim();
+      const cleanPin = pin.trim();
+      if (!cleanName || !cleanPhone || cleanPin.length < 4) {
+        return { status: 'MISSING_FIELDS' };
+      }
+
+      const alreadyApproved = data.directory.some(
+        (d) => d.regNo.toUpperCase() === cleanReg
       );
-      const student: StudentDirectoryEntry = {
+      if (alreadyApproved) {
+        return { status: 'ALREADY_ENROLLED', regNo: cleanReg };
+      }
+
+      const cleanEmail = email?.trim().toLowerCase() || undefined;
+      const request: EnrollmentRequest = {
         regNo: cleanReg,
-        name: name.trim() || `Student (${cleanReg})`,
+        name: cleanName,
         trackId,
         hometown: hometown.trim() || 'Oluvil',
-        phone: phone.trim() || '077 000 0000',
+        phone: cleanPhone,
         email: cleanEmail,
-        roleBadgeTa: isAuthorizedAdmin ? 'நிர்வாகி (Admin)' : 'மாணவர்',
-        roleBadgeEn: isAuthorizedAdmin ? 'Admin' : 'Student',
         pinCode: cleanPin,
+        status: 'PENDING',
+        requestedAtMillis: Date.now(),
       };
 
       setData((prev) => {
-        const filteredDir = prev.directory.filter(
-          (d) => d.regNo.toUpperCase() !== cleanReg
-        );
-        const hasDue = prev.studentDues.some((d) => d.regNo.toUpperCase() === cleanReg);
-        const nextDues = hasDue
-          ? prev.studentDues
-          : [
-              ...prev.studentDues,
-              {
-                regNo: cleanReg,
-                studentName: student.name,
-                trackId,
-                totalFeeLkr: 3000,
-                paidLkr: 0,
-                lastPaidDate: '—',
-                remarksTa: 'புதிய பதிவு • நிலுவை உள்ளது',
-                remarksEn: 'Newly registered • Standard batch fee pending',
-              },
-            ];
-        const hasAttendance = prev.attendanceCourses.some(
-          (c) => c.ownerRegNo.toUpperCase() === cleanReg
-        );
-        const hasGpa = prev.gpaCourses.some(
-          (c) => c.ownerRegNo.toUpperCase() === cleanReg
+        const rest = prev.pendingEnrollments.filter(
+          (e) => e.regNo.toUpperCase() !== cleanReg
         );
         return {
           ...prev,
-          loggedInRegNo: cleanReg,
-          directory: [...filteredDir, student].sort((a, b) =>
-            a.regNo.localeCompare(b.regNo)
-          ),
-          studentDues: nextDues,
-          attendanceCourses: hasAttendance
-            ? prev.attendanceCourses
-            : [
-                ...prev.attendanceCourses,
-                ...defaultAttendanceCoursesForStudent(
-                  cleanReg,
-                  nextNumericId(prev.attendanceCourses)
-                ),
-              ],
-          gpaCourses: hasGpa
-            ? prev.gpaCourses
-            : [
-                ...prev.gpaCourses,
-                ...defaultGpaCoursesForStudent(cleanReg, nextNumericId(prev.gpaCourses)),
-              ],
+          pendingEnrollments: [request, ...rest],
         };
       });
 
-      const track = getTrackById(trackId);
-      setActiveTab('HOME');
-      setSecondaryDestination('NONE');
-      setSelectedDepartment(track.department);
-      setSelectedDegreeType(track.degreeType);
-      setSelectedTrackId(track.id);
-
-      return { status: 'SUCCESS', student };
+      return { status: 'ENROLLMENT_SUBMITTED', regNo: cleanReg };
     },
-    [data.adminEmails]
+    [data.directory]
   );
 
   const logoutStudent = useCallback(() => {
@@ -1069,6 +1054,105 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const approveEnrollment = useCallback((regNo: string) => {
+    const cleanReg = regNo.trim().toUpperCase();
+    setData((prev) => {
+      const req = prev.pendingEnrollments.find(
+        (e) => e.regNo.toUpperCase() === cleanReg
+      );
+      if (!req) return prev;
+      const isAuthorizedAdmin = Boolean(
+        req.email && prev.adminEmails.includes(req.email.toLowerCase())
+      );
+      const approvedStudent: StudentDirectoryEntry = {
+        regNo: cleanReg,
+        name: req.name,
+        trackId: req.trackId,
+        hometown: req.hometown,
+        phone: req.phone,
+        email: req.email,
+        roleBadgeTa: isAuthorizedAdmin ? 'நிர்வாகி (Admin)' : 'மாணவர்',
+        roleBadgeEn: isAuthorizedAdmin ? 'Admin' : 'Student',
+        pinCode: req.pinCode,
+      };
+      const filteredDir = prev.directory.filter(
+        (d) => d.regNo.toUpperCase() !== cleanReg
+      );
+      const hasDue = prev.studentDues.some(
+        (d) => d.regNo.toUpperCase() === cleanReg
+      );
+      const nextDues = hasDue
+        ? prev.studentDues
+        : [
+            ...prev.studentDues,
+            {
+              regNo: cleanReg,
+              studentName: approvedStudent.name,
+              trackId: req.trackId,
+              totalFeeLkr: 3000,
+              paidLkr: 0,
+              lastPaidDate: '—',
+              remarksTa: 'புதிய பதிவு • நிலுவை உள்ளது',
+              remarksEn: 'Approved enrollment • Standard batch fee pending',
+            },
+          ];
+      const hasAttendance = prev.attendanceCourses.some(
+        (c) => c.ownerRegNo.toUpperCase() === cleanReg
+      );
+      const hasGpa = prev.gpaCourses.some(
+        (c) => c.ownerRegNo.toUpperCase() === cleanReg
+      );
+      return {
+        ...prev,
+        directory: [...filteredDir, approvedStudent].sort((a, b) =>
+          a.regNo.localeCompare(b.regNo)
+        ),
+        pendingEnrollments: prev.pendingEnrollments.filter(
+          (e) => e.regNo.toUpperCase() !== cleanReg
+        ),
+        studentDues: nextDues,
+        attendanceCourses: hasAttendance
+          ? prev.attendanceCourses
+          : [
+              ...prev.attendanceCourses,
+              ...defaultAttendanceCoursesForStudent(
+                cleanReg,
+                nextNumericId(prev.attendanceCourses)
+              ),
+            ],
+        gpaCourses: hasGpa
+          ? prev.gpaCourses
+          : [
+              ...prev.gpaCourses,
+              ...defaultGpaCoursesForStudent(
+                cleanReg,
+                nextNumericId(prev.gpaCourses)
+              ),
+            ],
+      };
+    });
+  }, []);
+
+  const rejectEnrollment = useCallback((regNo: string) => {
+    const cleanReg = regNo.trim().toUpperCase();
+    setData((prev) => ({
+      ...prev,
+      pendingEnrollments: prev.pendingEnrollments.map((e) =>
+        e.regNo.toUpperCase() === cleanReg ? { ...e, status: 'REJECTED' } : e
+      ),
+    }));
+  }, []);
+
+  const deleteEnrollmentRequest = useCallback((regNo: string) => {
+    const cleanReg = regNo.trim().toUpperCase();
+    setData((prev) => ({
+      ...prev,
+      pendingEnrollments: prev.pendingEnrollments.filter(
+        (e) => e.regNo.toUpperCase() !== cleanReg
+      ),
+    }));
+  }, []);
+
   const savePortalSettings = useCallback((settings: PortalSettings) => {
     setData((prev) => ({
       ...prev,
@@ -1110,6 +1194,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     candidates: data.candidates,
     voterRecords: data.voterRecords,
     directory: data.directory,
+    pendingEnrollments: data.pendingEnrollments,
     myPersonalTimetable,
     myStudentDue,
     myAttendanceCourses,
@@ -1177,6 +1262,9 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     deleteCommitteeMember,
     saveStudentAccount,
     deleteStudentAccount,
+    approveEnrollment,
+    rejectEnrollment,
+    deleteEnrollmentRequest,
     savePortalSettings,
     resetPortalSettings,
   };

@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  CheckCircle2,
+  Clock,
   Image as ImageIcon,
   Lock,
   LockOpen,
@@ -11,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
   Upload,
+  XCircle,
 } from 'lucide-react';
 import { SafeImage } from '../components/CommonComponents';
 import { PRIMARY_ADMIN_EMAIL } from '../data/seedData';
@@ -66,6 +69,7 @@ export const AdminPanelScreen: React.FC = () => {
     candidates,
     committeeMembers,
     directory,
+    pendingEnrollments,
     isVotingOpen,
     resultsReleaseTimeMillis,
     isResultsPubliclyReleased,
@@ -98,6 +102,9 @@ export const AdminPanelScreen: React.FC = () => {
     deleteCommitteeMember,
     saveStudentAccount,
     deleteStudentAccount,
+    approveEnrollment,
+    rejectEnrollment,
+    deleteEnrollmentRequest,
     portalSettings,
     savePortalSettings,
     resetPortalSettings,
@@ -151,13 +158,19 @@ export const AdminPanelScreen: React.FC = () => {
     setPinError(!ok);
   };
 
+  const pendingCount = pendingEnrollments.filter(
+    (e) => e.status === 'PENDING'
+  ).length;
+
   const tabLabels = [
     strings.adminTabTimetableAlerts,
     strings.adminTabLeadUpdates,
     strings.adminTabNotes,
     strings.adminTabBaithulMaal,
     strings.adminTabElection,
-    strings.adminTabStudents,
+    pendingCount > 0
+      ? `${strings.adminTabStudents} (${pendingCount})`
+      : strings.adminTabStudents,
     strings.adminTabBranding,
   ];
 
@@ -711,9 +724,112 @@ export const AdminPanelScreen: React.FC = () => {
             </div>
           )}
 
-          {/* TAB 5: STUDENT ACCOUNTS & ADMIN ACCESS MANAGEMENT */}
+          {/* TAB 5: STUDENT ENROLLMENT APPROVAL, ACCOUNTS & ADMIN ACCESS */}
           {adminTab === 5 && (
             <div className="space-y-6">
+              {/* Pending Student Enrollments Section */}
+              <section className="rounded-2xl border border-[#F59E0B]/60 bg-white p-4 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-[#D97706]" />
+                    <h2 className="text-base font-bold text-[#111827]">
+                      {strings.pendingEnrollmentsTitle}
+                    </h2>
+                  </div>
+                  {pendingCount > 0 && (
+                    <span className="rounded-full bg-[#FEF3C7] px-2.5 py-0.5 font-mono text-xs font-bold text-[#B45309]">
+                      {pendingCount} {strings.pendingBadge}
+                    </span>
+                  )}
+                </div>
+
+                {pendingEnrollments.length === 0 ? (
+                  <p className="rounded-xl bg-[#FAF9F6] px-3.5 py-3 text-xs text-[#6B7280]">
+                    {strings.noPendingEnrollments}
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                    {pendingEnrollments.map((req) => {
+                      const isRejected = req.status === 'REJECTED';
+                      return (
+                        <div
+                          key={req.regNo}
+                          data-testid={`pending_enrollment_${req.regNo}`}
+                          className="rounded-2xl border border-[#E5E0D5] bg-[#FAF9F6] p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="min-w-0 space-y-0.5">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span
+                                  className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold ${
+                                    isRejected
+                                      ? 'bg-[#FEE2E2] text-[#B91C1C]'
+                                      : 'bg-[#FEF3C7] text-[#B45309]'
+                                  }`}
+                                >
+                                  {isRejected
+                                    ? strings.rejectedBadge
+                                    : strings.pendingBadge}
+                                </span>
+                                <span className="rounded-full bg-[#ECFDF5] px-2 py-0.5 font-mono text-[10.5px] font-bold text-[#064E3B]">
+                                  {getTrackById(req.trackId).code}
+                                </span>
+                              </div>
+                              <div className="text-sm font-bold text-[#111827] truncate">
+                                {req.name} ({req.regNo})
+                              </div>
+                              <div className="text-xs text-[#4B5563]">
+                                {req.hometown} • {req.phone}
+                                {req.email ? ` • ${req.email}` : ''}
+                              </div>
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                approveEnrollment(req.regNo);
+                                showFeedback(strings.actionSavedToast);
+                              }}
+                              data-testid={`approve_enrollment_${req.regNo}`}
+                              className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#047857] px-3 py-2 text-xs font-bold text-white hover:bg-[#065F46] transition-colors"
+                            >
+                              <CheckCircle2 className="h-3.5 w-3.5" />
+                              <span>{strings.approveStudentButton}</span>
+                            </button>
+
+                            {!isRejected && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  rejectEnrollment(req.regNo);
+                                  showFeedback(strings.actionSavedToast);
+                                }}
+                                data-testid={`reject_enrollment_${req.regNo}`}
+                                className="inline-flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-[#B91C1C]/40 bg-white px-3 py-2 text-xs font-bold text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
+                              >
+                                <XCircle className="h-3.5 w-3.5" />
+                                <span>{strings.rejectStudentButton}</span>
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              onClick={() => deleteEnrollmentRequest(req.regNo)}
+                              aria-label="Delete request"
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#6B7280] hover:bg-[#FEE2E2] hover:text-[#B91C1C] transition-colors"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+
               <section className="rounded-2xl border border-[#F59E0B]/50 bg-white p-4 space-y-3">
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-[#064E3B]" />

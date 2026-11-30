@@ -1,5 +1,16 @@
 import React, { useState } from 'react';
-import { IdCard, KeyRound, Lock, Mail, Shield, ShieldCheck, User } from 'lucide-react';
+import {
+  CheckCircle2,
+  Clock,
+  IdCard,
+  KeyRound,
+  Lock,
+  Mail,
+  Shield,
+  ShieldCheck,
+  User,
+  UserPlus,
+} from 'lucide-react';
 import { LanguageTogglePill, SafeImage } from '../components/CommonComponents';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFia } from '../store/FiaContext';
@@ -17,30 +28,53 @@ export const StudentLoginScreen: React.FC = () => {
   } = useFia();
 
   const [modeTab, setModeTab] = useState<'signin' | 'signup'>('signin');
-  const [regNo, setRegNo] = useState('SEU/IS/22/001');
-  const [pin, setPin] = useState('1234');
+  const [regNo, setRegNo] = useState('');
+  const [pin, setPin] = useState('');
   const [fullName, setFullName] = useState('');
   const [hometown, setHometown] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
-  const [selectedTrackId, setSelectedTrackId] = useState<AcademicTrackId>('IS_GENERAL');
+  const [selectedTrackId, setSelectedTrackId] =
+    useState<AcademicTrackId>('IS_GENERAL');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-
-  const demoAccounts = [
-    { reg: 'SEU/IS/22/001', name: 'Aslam' },
-    { reg: 'SEU/IS/22/012', name: 'Muaath' },
-    { reg: 'SEU/AL/22/001', name: 'Rizan' },
-  ];
+  const [submittedRegNo, setSubmittedRegNo] = useState<string | null>(null);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    setSubmittedRegNo(null);
+
     const res =
       modeTab === 'signin'
         ? loginStudent(regNo, pin)
-        : registerStudent(regNo, fullName, selectedTrackId, hometown, phone, pin, email);
+        : registerStudent(
+            regNo,
+            fullName,
+            selectedTrackId,
+            hometown,
+            phone,
+            pin,
+            email
+          );
 
     if (res.status === 'SUCCESS') {
       setErrorMsg(null);
+    } else if (res.status === 'ENROLLMENT_SUBMITTED') {
+      setErrorMsg(null);
+      setSubmittedRegNo(res.regNo);
+      setFullName('');
+      setHometown('');
+      setPhone('');
+      setEmail('');
+      setPin('');
+      setModeTab('signin');
+    } else if (res.status === 'PENDING_APPROVAL') {
+      setErrorMsg(strings.pendingApprovalError);
+    } else if (res.status === 'REJECTED') {
+      setErrorMsg(strings.rejectedEnrollmentError);
+    } else if (res.status === 'ALREADY_ENROLLED') {
+      setErrorMsg(strings.alreadyEnrolledError);
+    } else if (res.status === 'MISSING_FIELDS') {
+      setErrorMsg(strings.missingEnrollFieldsError);
     } else if (res.status === 'INVALID_REG_FORMAT') {
       setErrorMsg(strings.invalidRegFormatError);
     } else if (res.status === 'WRONG_PIN') {
@@ -67,7 +101,10 @@ export const StudentLoginScreen: React.FC = () => {
           <div className="mx-auto flex h-full max-w-4xl flex-col justify-between px-4 py-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
-                <LanguageTogglePill language={language} onToggle={toggleLanguage} />
+                <LanguageTogglePill
+                  language={language}
+                  onToggle={toggleLanguage}
+                />
                 <PWAInstallButton />
               </div>
               <button
@@ -114,6 +151,23 @@ export const StudentLoginScreen: React.FC = () => {
 
       {/* Auth Card */}
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6 sm:px-6 space-y-4">
+        {submittedRegNo && (
+          <div
+            data-testid="enrollment_submitted_banner"
+            className="rounded-2xl border border-[#047857]/40 bg-[#ECFDF5] p-4 shadow-xs flex items-start gap-3"
+          >
+            <CheckCircle2 className="h-5 w-5 shrink-0 text-[#047857] mt-0.5" />
+            <div className="space-y-1">
+              <div className="text-sm font-bold text-[#064E3B]">
+                {strings.enrollmentSubmittedTitle} ({submittedRegNo})
+              </div>
+              <p className="text-xs leading-relaxed text-[#065F46]">
+                {strings.enrollmentSubmittedMessage}
+              </p>
+            </div>
+          </div>
+        )}
+
         <form
           onSubmit={handleSubmit}
           className="rounded-2xl border border-[#F59E0B]/50 bg-white p-5 sm:p-6 shadow-md space-y-4"
@@ -138,6 +192,7 @@ export const StudentLoginScreen: React.FC = () => {
                 setModeTab('signin');
                 setErrorMsg(null);
               }}
+              data-testid="auth_tab_signin"
               className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
                 modeTab === 'signin'
                   ? 'bg-[#064E3B] text-white shadow-xs'
@@ -151,7 +206,9 @@ export const StudentLoginScreen: React.FC = () => {
               onClick={() => {
                 setModeTab('signup');
                 setErrorMsg(null);
+                setSubmittedRegNo(null);
               }}
+              data-testid="auth_tab_enroll"
               className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
                 modeTab === 'signup'
                   ? 'bg-[#064E3B] text-white shadow-xs'
@@ -161,6 +218,15 @@ export const StudentLoginScreen: React.FC = () => {
               {strings.studentSignUpTab}
             </button>
           </div>
+
+          {modeTab === 'signup' && (
+            <div className="flex items-start gap-2.5 rounded-xl border border-[#F59E0B]/50 bg-[#FFFBEB] p-3">
+              <Clock className="h-4 w-4 shrink-0 text-[#D97706] mt-0.5" />
+              <p className="text-xs leading-relaxed text-[#92400E]">
+                {strings.enrollInfoNotice}
+              </p>
+            </div>
+          )}
 
           {/* Reg No Input */}
           <div>
@@ -183,19 +249,24 @@ export const StudentLoginScreen: React.FC = () => {
             </div>
           </div>
 
-          {/* Registration extra fields */}
+          {/* Enrollment extra fields */}
           {modeTab === 'signup' && (
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                  {strings.authorNameLabel}
+                  {strings.authorNameLabel} *
                 </label>
                 <div className="relative">
                   <User className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
                   <input
                     type="text"
                     value={fullName}
-                    onChange={(e) => setFullName(e.target.value)}
+                    onChange={(e) => {
+                      setFullName(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="M.F.M. Aslam"
+                    data-testid="enroll_name_input"
                     className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
@@ -232,17 +303,24 @@ export const StudentLoginScreen: React.FC = () => {
                     type="text"
                     value={hometown}
                     onChange={(e) => setHometown(e.target.value)}
+                    placeholder="Oluvil"
+                    data-testid="enroll_hometown_input"
                     className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                    {strings.phoneLabel}
+                    {strings.phoneLabel} *
                   </label>
                   <input
                     type="text"
                     value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    onChange={(e) => {
+                      setPhone(e.target.value);
+                      setErrorMsg(null);
+                    }}
+                    placeholder="077 123 4567"
+                    data-testid="enroll_phone_input"
                     className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
@@ -259,6 +337,7 @@ export const StudentLoginScreen: React.FC = () => {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@gmail.com"
+                    data-testid="enroll_email_input"
                     className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
                   />
                 </div>
@@ -281,6 +360,7 @@ export const StudentLoginScreen: React.FC = () => {
                   setPin(e.target.value);
                   setErrorMsg(null);
                 }}
+                placeholder="••••"
                 data-testid="login_pin_input"
                 className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
               />
@@ -288,7 +368,10 @@ export const StudentLoginScreen: React.FC = () => {
           </div>
 
           {errorMsg && (
-            <div className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]">
+            <div
+              data-testid="login_error_box"
+              className="rounded-xl bg-[#FEE2E2] px-3.5 py-2.5 text-xs font-medium text-[#B91C1C]"
+            >
               {errorMsg}
             </div>
           )}
@@ -298,37 +381,17 @@ export const StudentLoginScreen: React.FC = () => {
             data-testid="student_login_submit_btn"
             className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#064E3B] py-3 text-sm font-bold text-white hover:bg-[#047857] transition-colors"
           >
-            <Lock className="h-4 w-4" />
+            {modeTab === 'signin' ? (
+              <Lock className="h-4 w-4" />
+            ) : (
+              <UserPlus className="h-4 w-4" />
+            )}
             <span>
               {modeTab === 'signin'
                 ? strings.studentLoginButton
                 : strings.createAccountButton}
             </span>
           </button>
-
-          {modeTab === 'signin' && (
-            <div className="border-t border-[#EDEAE2] pt-3 space-y-2">
-              <p className="text-[11px] font-medium text-[#6B7280]">
-                {strings.demoAccountsHint}
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {demoAccounts.map((d) => (
-                  <button
-                    key={d.reg}
-                    type="button"
-                    onClick={() => {
-                      setRegNo(d.reg);
-                      setPin('1234');
-                      setErrorMsg(null);
-                    }}
-                    className="rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[#111827] hover:bg-[#ECFDF5] hover:border-[#047857] transition-colors"
-                  >
-                    {d.name} ({d.reg})
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
         </form>
 
         {/* Privacy Protection Callout */}

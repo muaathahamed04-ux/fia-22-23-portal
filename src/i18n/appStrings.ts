@@ -61,6 +61,19 @@ export interface AppStrings {
   wrongStudentPinError: string;
   notRegisteredError: string;
   welcomeStudentPrefix: string;
+  enrollmentSubmittedTitle: string;
+  enrollmentSubmittedMessage: string;
+  pendingApprovalError: string;
+  rejectedEnrollmentError: string;
+  alreadyEnrolledError: string;
+  missingEnrollFieldsError: string;
+  enrollInfoNotice: string;
+  pendingEnrollmentsTitle: string;
+  noPendingEnrollments: string;
+  approveStudentButton: string;
+  rejectStudentButton: string;
+  pendingBadge: string;
+  rejectedBadge: string;
   // Leads Hub
   leadsHubTitle: string;
   leadsHubSubtitle: string;
@@ -293,21 +306,34 @@ const tamilStrings: AppStrings = {
   directoryShort: 'மாணவர் பட்டியல்',
   adminShort: 'நிர்வாகம் (PIN)',
   studentSignInTitle: 'மாணவர் கணக்கு உள்நுழைவு',
-  studentSignInSubtitle: 'உங்கள் தனிப்பட்ட பைத்துல் மால் நிலுவை, தனிப்பட்ட அட்டவணை & வாக்குரிமைக்காகப் பதிவு எண்ணால் உள்நுழையவும்',
+  studentSignInSubtitle: 'அங்கீகரிக்கப்பட்ட SEUSL FIA 22/23 மாணவர்கள் மட்டுமே உள்நுழைய முடியும். புதியவர்கள் முதலில் மாணவர் பதிவு (Enroll) செய்து Admin அனுமதி பெற வேண்டும்.',
   studentSignInTab: 'உள்நுழைக',
-  studentSignUpTab: 'புதிய கணக்கு',
-  studentPinLabel: 'தனிப்பட்ட PIN (மாதிரி: 1234)',
+  studentSignUpTab: 'மாணவர் பதிவு (Enroll)',
+  studentPinLabel: 'தனிப்பட்ட PIN (4+ இலக்கங்கள்)',
   studentLoginButton: 'எனது கணக்கில் நுழை',
-  createAccountButton: 'கணக்கை உருவாக்கு',
+  createAccountButton: 'அனுமதிக்காகப் பதிவு செய்',
   switchAccountLabel: 'கணக்கு மாற்று',
   signOutLabel: 'வெளியேறு',
   privateAccountNotice: 'தனிப்பட்ட கணக்கு பாதுகாப்பு: உங்கள் தனிப்பட்ட நிலுவை மற்றும் அட்டவணை உங்களுக்கு மட்டுமே காட்டப்படும்.',
   personalDuePrivacyNote: 'தனியுரிமைப் பாதுகாப்பு: உங்கள் பதிவு எண்ணுக்குரிய பைத்துல் மால் நிலுவை மட்டுமே இங்கே காட்டப்படுகிறது. பிற மாணவர்களின் நிலுவை மறைக்கப்பட்டுள்ளது.',
-  demoAccountsHint: 'மாதிரி மாணவர் கணக்குகள் (PIN: 1234):',
+  demoAccountsHint: '',
   invalidRegFormatError: 'சரியான SEU/IS/22/xxx அல்லது SEU/AL/22/xxx பதிவு எண்ணை உள்ளிடவும்.',
   wrongStudentPinError: 'தவறான PIN எண். மீண்டும் முயற்சிக்கவும்.',
-  notRegisteredError: "இந்தப் பதிவு எண் இல்லை. 'புதிய கணக்கு' மூலம் பதிவு செய்யலாம்.",
+  notRegisteredError: "உங்கள் பதிவு எண் இன்னும் அனுமதிக்கப்படவில்லை. 'மாணவர் பதிவு (Enroll)' மூலம் விண்ணப்பிக்கவும்.",
   welcomeStudentPrefix: 'வணக்கம்,',
+  enrollmentSubmittedTitle: 'மாணவர் பதிவு சமர்ப்பிக்கப்பட்டது!',
+  enrollmentSubmittedMessage: 'உங்கள் விண்ணப்பம் Admin சரிபார்ப்பிற்காகக் காத்திருக்கிறது. Admin அனுமதித்த பிறகு உங்கள் Reg No & PIN மூலம் உள்நுழையலாம்.',
+  pendingApprovalError: 'உங்கள் பதிவு இன்னும் Admin அனுமதிக்காகக் காத்திருக்கிறது. Admin அனுமதித்த பிறகு உள்நுழையவும்.',
+  rejectedEnrollmentError: 'உங்கள் பதிவு விண்ணப்பம் Admin-ஆல் நிராகரிக்கப்பட்டது. FIA 22/23 Admin-ஐத் தொடர்பு கொள்ளவும்.',
+  alreadyEnrolledError: 'இந்தப் பதிவு எண் ஏற்கனவே அனுமதிக்கப்பட்டுள்ளது. உங்கள் PIN கொண்டு உள்நுழையவும்.',
+  missingEnrollFieldsError: 'உங்கள் முழுப் பெயர், தொலைபேசி எண் மற்றும் குறைந்தது 4 இலக்க PIN-ஐ உள்ளிடவும்.',
+  enrollInfoNotice: 'பாதுகாப்பு விதி: வெளியாட்கள் உள்ளே வருவதைத் தடுக்க, புதிய மாணவர் பதிவுகளை Admin சரிபார்த்து அனுமதித்த பின்னரே உள்நுழைய முடியும்.',
+  pendingEnrollmentsTitle: 'அனுமதிக்காகக் காத்திருக்கும் மாணவர் விண்ணப்பங்கள்',
+  noPendingEnrollments: 'அனுமதிக்காகக் காத்திருக்கும் புதிய விண்ணப்பங்கள் இல்லை.',
+  approveStudentButton: 'அனுமதி',
+  rejectStudentButton: 'நிராகரி',
+  pendingBadge: 'காத்திருப்பில்',
+  rejectedBadge: 'நிராகரிக்கப்பட்டது',
   leadsHubTitle: 'பிரிவுப் பொறுப்பாளர்கள் & முக்கிய விடயங்கள்',
   leadsHubSubtitle: 'General & Special பிரிவுகளுக்கான நியமிக்கப்பட்ட 3 பொறுப்பாளர்கள் மற்றும் வழிகாட்டுதல்கள்',
   appointedLeadsTitle: 'நியமிக்கப்பட்ட பொறுப்பாளர்கள் (3 Leads)',
@@ -533,21 +559,34 @@ const englishStrings: AppStrings = {
   directoryShort: 'Directory',
   adminShort: 'Admin PIN',
   studentSignInTitle: 'Student Account Sign In',
-  studentSignInSubtitle: 'Sign in with your SEUSL Registration Number for private Baithul Maal dues, personal timetable & verified voting',
+  studentSignInSubtitle: 'Approved SEUSL FIA 22/23 batch students only. New students must enroll and receive Admin approval first.',
   studentSignInTab: 'Sign In',
-  studentSignUpTab: 'New Account',
-  studentPinLabel: 'Personal PIN (Demo: 1234)',
+  studentSignUpTab: 'Enroll Student',
+  studentPinLabel: 'Personal PIN (4+ digits)',
   studentLoginButton: 'Enter My Account',
-  createAccountButton: 'Register & Enter',
+  createAccountButton: 'Submit Enrollment for Approval',
   switchAccountLabel: 'Switch Account',
   signOutLabel: 'Sign Out',
   privateAccountNotice: 'Private Student Workspace: Personal dues, GPA, attendance, and personal timetable are visible only to you.',
   personalDuePrivacyNote: "Privacy Protected: Only your own Baithul Maal fee status is shown here. Other students' dues are hidden.",
-  demoAccountsHint: 'Demo Student Accounts (PIN: 1234):',
+  demoAccountsHint: '',
   invalidRegFormatError: 'Enter a valid SEU/IS/22/xxx or SEU/AL/22/xxx Registration Number.',
   wrongStudentPinError: 'Incorrect PIN. Please try again.',
-  notRegisteredError: "Registration Number not found. Switch to 'New Account' to register.",
+  notRegisteredError: "Not enrolled or approved yet. Switch to 'Enroll Student' to submit your request for Admin approval.",
   welcomeStudentPrefix: 'Welcome,',
+  enrollmentSubmittedTitle: 'Enrollment Request Submitted!',
+  enrollmentSubmittedMessage: 'Your application is awaiting Admin verification. Once approved by Admin, you can Sign In using your Reg No and PIN.',
+  pendingApprovalError: 'Your enrollment request is still pending Admin approval. Please wait until Admin approves your account.',
+  rejectedEnrollmentError: 'Your enrollment request was declined by Admin. Please contact FIA 22/23 Admin.',
+  alreadyEnrolledError: 'This Registration Number is already approved. Please Sign In using your PIN.',
+  missingEnrollFieldsError: 'Please enter your Full Name, Phone Number, and a Personal PIN (at least 4 characters).',
+  enrollInfoNotice: 'Batch Security: To prevent unauthorized outsiders, all new student enrollments require Admin approval before sign-in access is granted.',
+  pendingEnrollmentsTitle: 'Pending Student Enrollments (Approval Required)',
+  noPendingEnrollments: 'No pending enrollment requests right now.',
+  approveStudentButton: 'Approve',
+  rejectStudentButton: 'Reject',
+  pendingBadge: 'PENDING',
+  rejectedBadge: 'REJECTED',
   leadsHubTitle: 'Degree & Special Leads Hub',
   leadsHubSubtitle: '3 Appointed Student Leads & Key Guidelines per General and Special Track',
   appointedLeadsTitle: 'Appointed Track Leads (3 Leads)',

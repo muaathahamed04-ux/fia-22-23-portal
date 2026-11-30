@@ -314,8 +314,27 @@ export const DEFAULT_PORTAL_SETTINGS: PortalSettings = {
   batchBadgeTa: '22/23 தொகுதி • 2ம் வருடம்',
 };
 
+export type EnrollmentStatus = 'PENDING' | 'REJECTED';
+
+export interface EnrollmentRequest {
+  regNo: string;
+  name: string;
+  trackId: string;
+  hometown: string;
+  phone: string;
+  email?: string;
+  pinCode: string;
+  status: EnrollmentStatus;
+  requestedAtMillis: number;
+}
+
 export type StudentLoginResult =
   | { status: 'SUCCESS'; student: StudentDirectoryEntry }
+  | { status: 'ENROLLMENT_SUBMITTED'; regNo: string }
+  | { status: 'PENDING_APPROVAL'; regNo: string }
+  | { status: 'REJECTED'; regNo: string }
+  | { status: 'ALREADY_ENROLLED'; regNo: string }
+  | { status: 'MISSING_FIELDS' }
   | { status: 'INVALID_REG_FORMAT' }
   | { status: 'WRONG_PIN' }
   | { status: 'NOT_REGISTERED' };

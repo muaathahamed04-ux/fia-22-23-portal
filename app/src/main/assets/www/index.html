@@ -57,8 +57,20 @@
       href="https://fonts.googleapis.com/css2?family=Noto+Sans+Tamil:wght@400;500;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="/assets/index-Da_BR15x.js"></script>
-    <link rel="stylesheet" crossorigin href="/assets/index-DmfQFklv.css">
+    <script>
+      window.__deferredInstallPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__deferredInstallPrompt = e;
+        window.dispatchEvent(new Event('pwa-prompt-available'));
+      });
+      window.addEventListener('appinstalled', function () {
+        window.__deferredInstallPrompt = null;
+        window.dispatchEvent(new Event('pwa-installed'));
+      });
+    </script>
+    <script type="module" crossorigin src="/assets/index-vfMAgEKX.js"></script>
+    <link rel="stylesheet" crossorigin href="/assets/index-DqPFqgVd.css">
   <link rel="manifest" href="/manifest.webmanifest"></head>
   <body class="bg-[#FAF9F6] text-[#111827] antialiased selection:bg-[#064E3B] selection:text-white">
     <div id="root"></div>
