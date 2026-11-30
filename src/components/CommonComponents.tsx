@@ -113,6 +113,7 @@ export const FiaTopHeader: React.FC<{
   onOpenUtilities: () => void;
   onOpenAdmin: () => void;
   onLogoutStudent: () => void;
+  isGoogleAdmin: boolean;
   isAdminUnlocked: boolean;
 }> = ({
   language,
@@ -125,6 +126,7 @@ export const FiaTopHeader: React.FC<{
   onOpenUtilities,
   onOpenAdmin,
   onLogoutStudent,
+  isGoogleAdmin,
   isAdminUnlocked,
 }) => {
   const navItems: Array<{ id: MainTab; label: string }> = [
@@ -198,26 +200,28 @@ export const FiaTopHeader: React.FC<{
           <button
             type="button"
             onClick={onOpenUtilities}
-            title={strings.utilitiesTitle}
-            aria-label={strings.utilitiesTitle}
+            title={strings.gpaCalculatorShort}
+            aria-label={strings.gpaCalculatorShort}
             data-testid="header_utilities_button"
             className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#FDE68A] hover:bg-white/10 transition-colors"
           >
             <Calculator className="h-5 w-5" />
           </button>
 
-          <button
-            type="button"
-            onClick={onOpenAdmin}
-            title={strings.adminTitle}
-            aria-label={strings.adminTitle}
-            data-testid="header_admin_button"
-            className={`inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10 transition-colors ${
-              isAdminUnlocked ? 'text-[#F59E0B]' : 'text-white/85'
-            }`}
-          >
-            <ShieldCheck className="h-5 w-5" />
-          </button>
+          {isGoogleAdmin && (
+            <button
+              type="button"
+              onClick={onOpenAdmin}
+              title={strings.adminTitle}
+              aria-label={strings.adminTitle}
+              data-testid="header_admin_button"
+              className={`inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10 transition-colors ${
+                isAdminUnlocked ? 'text-[#F59E0B]' : 'text-white/85'
+              }`}
+            >
+              <ShieldCheck className="h-5 w-5" />
+            </button>
+          )}
 
           {loggedInRegNo && (
             <button

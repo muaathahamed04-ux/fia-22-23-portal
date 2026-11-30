@@ -57,6 +57,7 @@ import {
   type AppLanguage,
   type AttendanceCourse,
   type BaithulMaalTransaction,
+  type BatchPoll,
   DEFAULT_PORTAL_SETTINGS,
   type DegreeTypeId,
   type DepartmentId,
@@ -66,6 +67,8 @@ import {
   type GpaCourse,
   type MainTab,
   type PinnedAlert,
+  type PollOption,
+  type PollVote,
   type PortalSettings,
   REG_NO_REGEX,
   type SecondaryDestination,
@@ -140,6 +143,8 @@ interface StoreData {
   isVotingOpen: boolean;
   resultsReleaseTimeMillis: number;
   alerts: PinnedAlert[];
+  polls: BatchPoll[];
+  pollVotes: PollVote[];
   officialTimetable: TimetableEntry[];
   personalTimetable: TimetableEntry[];
   leads: TrackLead[];
@@ -164,6 +169,8 @@ function createEmptyStoreData(cachedPortalSettings: PortalSettings): StoreData {
     isVotingOpen: true,
     resultsReleaseTimeMillis: Date.now() + 2 * 60 * 60 * 1000,
     alerts: [],
+    polls: [],
+    pollVotes: [],
     officialTimetable: [],
     personalTimetable: [],
     leads: [],
@@ -200,6 +207,8 @@ export interface FiaContextValue {
   selectedDegreeType: DegreeTypeId | null;
   selectedTrackId: AcademicTrackId | null;
   alerts: PinnedAlert[];
+  polls: BatchPoll[];
+  pollVotes: PollVote[];
   officialTimetable: TimetableEntry[];
   leads: TrackLead[];
   trackUpdates: TrackUpdate[];
@@ -276,6 +285,10 @@ export interface FiaContextValue {
   removeAdminEmail: (email: string) => void;
   saveAlert: (alert: Omit<PinnedAlert, 'id'> & { id?: number }) => void;
   deleteAlert: (id: number) => void;
+  savePoll: (poll: Omit<BatchPoll, 'id'> & { id?: number }) => void;
+  deletePoll: (id: number) => void;
+  togglePollOpen: (poll: BatchPoll) => void;
+  castPollVote: (pollId: number, optionId: string) => void;
   saveLead: (lead: Omit<TrackLead, 'id'> & { id?: number }) => void;
   deleteLead: (id: number) => void;
   saveTrackUpdate: (update: Omit<TrackUpdate, 'id'> & { id?: number }) => void;
@@ -615,6 +628,45 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           setData((prev) => ({ ...prev, alerts: items }));
         },
         (err) => handleFirestoreError(err, OperationType.LIST, 'alerts')
+      )
+    );
+
+    // 3b. Polls
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'polls'),
+        (snap) => {
+          const items = snap.docs
+            .map((d) => d.data() as BatchPoll)
+            .sort((a, b) => b.createdAtMillis - a.createdAtMillis);
+          setData((prev) => ({ ...prev, polls: items }));
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'polls')
+      )
+    );
+
+    // 3c. Poll Votes
+    unsubs.push(
+      onSnapshot(
+        collection(db, 'pollVotes'),
+        (snap) => {
+          const items = snap.docs.map((d) => {
+            const raw = d.data() as {
+              pollId: number;
+              optionId: string;
+              voterUid: string;
+              votedAt?: { toMillis?: () => number } | null;
+            };
+            return {
+              pollId: raw.pollId,
+              optionId: raw.optionId,
+              voterUid: raw.voterUid,
+              votedAtMillis: raw.votedAt?.toMillis?.() ?? Date.now(),
+            } satisfies PollVote;
+          });
+          setData((prev) => ({ ...prev, pollVotes: items }));
+        },
+        (err) => handleFirestoreError(err, OperationType.LIST, 'pollVotes')
       )
     );
 
@@ -1291,9 +1343,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       if (!REG_NO_REGEX.test(cleanReg)) return { status: 'INVALID_REG_FORMAT' };
 
       const cleanName = clip(name, 100);
+      const cleanCity = clip(hometown, 80);
       const cleanPhone = clip(phone, 25);
-      const cleanPin = clip(pin, 20);
-      if (!cleanName || cleanPhone.length < 7 || cleanPin.length < 4) {
+      const cleanPin = pin.replace(/\D/g, '').slice(0, 4);
+      if (!cleanName || !cleanCity || cleanPhone.length < 7 || !/^\d{4}$/.test(cleanPin)) {
         return { status: 'MISSING_FIELDS' };
       }
 
@@ -1312,7 +1365,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           regNo: cleanReg,
           name: cleanName,
           trackId: clip(trackId, 30),
-          hometown: clip(hometown || 'Oluvil', 80),
+          hometown: cleanCity,
           phone: cleanPhone,
           ...(cleanEmail ? { email: cleanEmail } : {}),
           pinCode: cleanPin,
@@ -1343,9 +1396,13 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setSecondaryDestination('NONE');
   }, []);
 
-  const openSecondary = useCallback((dest: SecondaryDestination) => {
-    setSecondaryDestination(dest);
-  }, []);
+  const openSecondary = useCallback(
+    (dest: SecondaryDestination) => {
+      if (dest === 'ADMIN_PANEL' && !isGoogleAdmin) return;
+      setSecondaryDestination(dest);
+    },
+    [isGoogleAdmin]
+  );
 
   const closeSecondary = useCallback(() => {
     setSecondaryDestination('NONE');
@@ -1630,6 +1687,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const saveAlert = useCallback(
     (alert: Omit<PinnedAlert, 'id'> & { id?: number }) => {
       const alertId = alert.id && alert.id > 0 ? alert.id : createUniqueIntId(data.alerts);
+      const cleanImage = alert.imageDataUrl?.trim();
       const payload: PinnedAlert = {
         id: alertId,
         titleTa: clip(alert.titleTa || alert.titleEn, 200),
@@ -1639,6 +1697,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         isUrgent: Boolean(alert.isUrgent),
         timestampLabel: clip(alert.timestampLabel || 'Just now', 60),
         createdAtMillis: alert.createdAtMillis || Date.now(),
+        ...(cleanImage ? { imageDataUrl: cleanImage.slice(0, 450000) } : {}),
       };
       void setDoc(doc(db, 'alerts', String(alertId)), payload).catch((err) =>
         handleFirestoreError(err, OperationType.WRITE, `alerts/${alertId}`)
@@ -1652,6 +1711,77 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       handleFirestoreError(err, OperationType.DELETE, `alerts/${id}`)
     );
   }, []);
+
+  const savePoll = useCallback(
+    (poll: Omit<BatchPoll, 'id'> & { id?: number }) => {
+      const pollId = poll.id && poll.id > 0 ? poll.id : createUniqueIntId(data.polls);
+      const cleanOptions: PollOption[] = poll.options
+        .slice(0, 6)
+        .map((opt, idx) => ({
+          id: clip(opt.id || `opt_${idx + 1}`, 40),
+          textTa: clip(opt.textTa || opt.textEn, 200),
+          textEn: clip(opt.textEn || opt.textTa, 200),
+        }))
+        .filter((opt) => opt.textTa.length > 0 && opt.textEn.length > 0);
+      if (cleanOptions.length < 2) return;
+
+      const payload: BatchPoll = {
+        id: pollId,
+        questionTa: clip(poll.questionTa || poll.questionEn, 400),
+        questionEn: clip(poll.questionEn || poll.questionTa, 400),
+        options: cleanOptions,
+        isOpen: Boolean(poll.isOpen),
+        createdAtMillis: poll.createdAtMillis || Date.now(),
+      };
+      void setDoc(doc(db, 'polls', String(pollId)), payload).catch((err) =>
+        handleFirestoreError(err, OperationType.WRITE, `polls/${pollId}`)
+      );
+    },
+    [data.polls]
+  );
+
+  const deletePoll = useCallback((id: number) => {
+    void deleteDoc(doc(db, 'polls', String(id))).catch((err) =>
+      handleFirestoreError(err, OperationType.DELETE, `polls/${id}`)
+    );
+  }, []);
+
+  const togglePollOpen = useCallback((poll: BatchPoll) => {
+    void setDoc(doc(db, 'polls', String(poll.id)), {
+      id: poll.id,
+      questionTa: poll.questionTa,
+      questionEn: poll.questionEn,
+      options: poll.options,
+      isOpen: !poll.isOpen,
+      createdAtMillis: poll.createdAtMillis,
+    }).catch((err) =>
+      handleFirestoreError(err, OperationType.UPDATE, `polls/${poll.id}`)
+    );
+  }, []);
+
+  const castPollVote = useCallback(
+    (pollId: number, optionId: string) => {
+      if (!authUser) return;
+      const alreadyVoted = data.pollVotes.some(
+        (v) => v.pollId === pollId && v.voterUid === authUser.uid
+      );
+      if (alreadyVoted) return;
+      const voteDocId = `${authUser.uid}_${pollId}`;
+      void setDoc(doc(db, 'pollVotes', voteDocId), {
+        pollId,
+        optionId: clip(optionId, 40),
+        voterUid: authUser.uid,
+        votedAt: serverTimestamp(),
+      })
+        .then(() => {
+          setFeedbackMessage(strings.voteSuccessMessage);
+        })
+        .catch((err) =>
+          handleFirestoreError(err, OperationType.CREATE, `pollVotes/${voteDocId}`)
+        );
+    },
+    [authUser, data.pollVotes, strings.voteSuccessMessage]
+  );
 
   const saveLead = useCallback(
     (lead: Omit<TrackLead, 'id'> & { id?: number }) => {
@@ -2118,6 +2248,8 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     selectedDegreeType,
     selectedTrackId,
     alerts: data.alerts,
+    polls: data.polls,
+    pollVotes: data.pollVotes,
     officialTimetable,
     leads: data.leads,
     trackUpdates: data.trackUpdates,
@@ -2177,6 +2309,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     removeAdminEmail,
     saveAlert,
     deleteAlert,
+    savePoll,
+    deletePoll,
+    togglePollOpen,
+    castPollVote,
     saveLead,
     deleteLead,
     saveTrackUpdate,

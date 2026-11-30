@@ -20,6 +20,7 @@ export const App: React.FC = () => {
     activeTab,
     secondaryDestination,
     feedbackMessage,
+    isGoogleAdmin,
     isAdminUnlocked,
     selectTab,
     toggleLanguage,
@@ -55,7 +56,7 @@ export const App: React.FC = () => {
     </div>
   ) : null;
 
-  if (secondaryDestination === 'ADMIN_PANEL') {
+  if (secondaryDestination === 'ADMIN_PANEL' && isGoogleAdmin) {
     return (
       <>
         <AdminPanelScreen />
@@ -98,6 +99,7 @@ export const App: React.FC = () => {
         onOpenUtilities={() => openSecondary('UTILITIES')}
         onOpenAdmin={() => openSecondary('ADMIN_PANEL')}
         onLogoutStudent={logoutStudent}
+        isGoogleAdmin={isGoogleAdmin}
         isAdminUnlocked={isAdminUnlocked}
       />
 

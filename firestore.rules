@@ -48,7 +48,7 @@ service cloud.firestore {
     }
 
     function isValidRegNo(regNo) {
-      return regNo is string && regNo.size() >= 12 && regNo.size() <= 20 && regNo.matches('^SEU/(IS|AL)/22/\\d{3,4}$');
+      return regNo is string && regNo.size() >= 12 && regNo.size() <= 25 && regNo.matches('^SEU/(IS|AL)/22/([A-Z]{2,4}/)?\\d{3,4}$');
     }
 
     function regToDocKey(regNo) {
@@ -221,7 +221,8 @@ service cloud.firestore {
         'messageEn',
         'isUrgent',
         'timestampLabel',
-        'createdAtMillis'
+        'createdAtMillis',
+        'imageDataUrl'
       ]) &&
       data.id is int &&
       data.titleTa is string && data.titleTa.size() >= 1 && data.titleTa.size() <= 200 &&
@@ -230,7 +231,54 @@ service cloud.firestore {
       data.messageEn is string && data.messageEn.size() >= 1 && data.messageEn.size() <= 2000 &&
       data.isUrgent is bool &&
       data.timestampLabel is string && data.timestampLabel.size() >= 1 && data.timestampLabel.size() <= 60 &&
+      data.createdAtMillis is int &&
+      (!('imageDataUrl' in data) || (data.imageDataUrl is string && data.imageDataUrl.size() <= 450000));
+    }
+
+    function isValidPollOption(opt) {
+      return opt is map &&
+        opt.keys().hasAll(['id', 'textTa', 'textEn']) &&
+        opt.keys().hasOnly(['id', 'textTa', 'textEn']) &&
+        opt.id is string && opt.id.size() >= 1 && opt.id.size() <= 40 &&
+        opt.textTa is string && opt.textTa.size() >= 1 && opt.textTa.size() <= 200 &&
+        opt.textEn is string && opt.textEn.size() >= 1 && opt.textEn.size() <= 200;
+    }
+
+    function isValidPoll(data) {
+      return data.keys().hasAll([
+        'id',
+        'questionTa',
+        'questionEn',
+        'options',
+        'isOpen',
+        'createdAtMillis'
+      ]) && data.keys().hasOnly([
+        'id',
+        'questionTa',
+        'questionEn',
+        'options',
+        'isOpen',
+        'createdAtMillis'
+      ]) &&
+      data.id is int &&
+      data.questionTa is string && data.questionTa.size() >= 1 && data.questionTa.size() <= 400 &&
+      data.questionEn is string && data.questionEn.size() >= 1 && data.questionEn.size() <= 400 &&
+      data.options is list &&
+      data.options.size() >= 2 &&
+      data.options.size() <= 6 &&
+      isValidPollOption(data.options[0]) &&
+      isValidPollOption(data.options[1]) &&
+      data.isOpen is bool &&
       data.createdAtMillis is int;
+    }
+
+    function isValidPollVote(data) {
+      return data.keys().hasAll(['pollId', 'optionId', 'voterUid', 'votedAt']) &&
+        data.keys().hasOnly(['pollId', 'optionId', 'voterUid', 'votedAt']) &&
+        data.pollId is int &&
+        data.optionId is string && data.optionId.size() >= 1 && data.optionId.size() <= 40 &&
+        data.voterUid is string && data.voterUid.size() >= 1 && data.voterUid.size() <= 128 &&
+        data.votedAt is timestamp;
     }
 
     function isValidTimetable(data) {
@@ -273,7 +321,7 @@ service cloud.firestore {
       data.hallOrZoom is string && data.hallOrZoom.size() >= 1 && data.hallOrZoom.size() <= 150 &&
       data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
       data.isPersonal is bool &&
-      data.ownerRegNo is string && data.ownerRegNo.size() <= 20 &&
+      data.ownerRegNo is string && data.ownerRegNo.size() <= 25 &&
       (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
     }
 
@@ -690,6 +738,27 @@ service cloud.firestore {
       allow create: if isAdmin() && isValidId(alertId) && isValidAlert(incoming());
       allow update: if isAdmin() && isValidId(alertId) && isValidAlert(incoming()) && incoming().id == existing().id;
       allow delete: if isAdmin() && isValidId(alertId);
+    }
+
+    match /polls/{pollId} {
+      allow get: if isVerifiedUser() && isValidId(pollId);
+      allow list: if isVerifiedUser();
+      allow create: if isAdmin() && isValidId(pollId) && isValidPoll(incoming());
+      allow update: if isAdmin() && isValidId(pollId) && isValidPoll(incoming()) && incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(pollId);
+    }
+
+    match /pollVotes/{voteDocId} {
+      allow get: if isVerifiedUser() && isValidId(voteDocId);
+      allow list: if isVerifiedUser();
+      allow create: if isVerifiedUser() && isValidId(voteDocId) && isValidPollVote(incoming()) &&
+        incoming().voterUid == request.auth.uid &&
+        voteDocId == (request.auth.uid + '_' + string(incoming().pollId)) &&
+        incoming().votedAt == request.time &&
+        exists(/databases/$(database)/documents/polls/$(string(incoming().pollId))) &&
+        get(/databases/$(database)/documents/polls/$(string(incoming().pollId))).data.isOpen == true;
+      allow update: if isAdmin() && isValidId(voteDocId) && isValidPollVote(incoming());
+      allow delete: if isAdmin() && isValidId(voteDocId);
     }
 
     match /timetable/{slotId} {

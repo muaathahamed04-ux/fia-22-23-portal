@@ -210,7 +210,7 @@ export const NotesHubScreen: React.FC = () => {
       {showShareDialog && (
         <ShareNoteDialog
           defaultAuthorName={currentStudent?.name ?? ''}
-          defaultAuthorRegNo={loggedInRegNo ?? 'SEU/IS/22/001'}
+          defaultAuthorRegNo={loggedInRegNo ?? 'SEU/IS/22/IC/000'}
           onClose={() => setShowShareDialog(false)}
           onSubmit={(payload) => {
             shareNote(payload);
@@ -269,7 +269,7 @@ const ShareNoteDialog: React.FC<{
   const { strings } = useFia();
   const [title, setTitle] = useState('');
   const [subjectName, setSubjectName] = useState('');
-  const [subjectCode, setSubjectCode] = useState('ISC 22013');
+  const [subjectCode, setSubjectCode] = useState('IBM 22013');
   const [selectedTrackId, setSelectedTrackId] =
     useState<AcademicTrackId>('IS_GENERAL');
   const [noteType, setNoteType] = useState('PDF • Google Drive');
@@ -287,7 +287,7 @@ const ShareNoteDialog: React.FC<{
       noteType: noteType.trim() || 'Study Note',
       linkOrContent: linkOrContent.trim() || 'Shared via FIA 22/23 Hub',
       authorName: authorName.trim() || 'FIA Student',
-      authorRegNo: authorRegNo.trim() || 'SEU/IS/22/001',
+      authorRegNo: authorRegNo.trim() || 'SEU/IS/22/IC/000',
     });
   };
 

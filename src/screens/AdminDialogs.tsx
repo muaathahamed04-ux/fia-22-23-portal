@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Upload } from 'lucide-react';
+import { Plus, Trash2, Upload } from 'lucide-react';
 import { SafeImage } from '../components/CommonComponents';
 import { Modal } from '../components/Modal';
 import { useFia } from '../store/FiaContext';
@@ -8,6 +8,7 @@ import {
   ACADEMIC_TRACKS,
   type AcademicTrackId,
   type BaithulMaalTransaction,
+  type BatchPoll,
   DEPARTMENTS,
   type DepartmentId,
   ELECTION_POSITIONS,
@@ -15,6 +16,7 @@ import {
   type ElectionCommitteeMember,
   type ElectionPositionId,
   type PinnedAlert,
+  type PollOption,
   type SharedNote,
   type StudentDirectoryEntry,
   type StudentDue,
@@ -38,16 +40,31 @@ export const AdminAlertDialog: React.FC<{
   const [titleEn, setTitleEn] = useState(initial?.titleEn ?? '');
   const [msgTa, setMsgTa] = useState(initial?.messageTa ?? '');
   const [msgEn, setMsgEn] = useState(initial?.messageEn ?? '');
+  const [imageDataUrl, setImageDataUrl] = useState(initial?.imageDataUrl ?? '');
   const [isUrgent, setIsUrgent] = useState(initial?.isUrgent ?? true);
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 900);
+      setImageDataUrl(dataUrl);
+    } catch {
+      // Ignore invalid image file
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSave = () => {
     if (!titleTa.trim() && !titleEn.trim()) return;
     onSave({
       id: initial?.id,
-      titleTa: (titleTa.trim() || titleEn.trim()),
-      titleEn: (titleEn.trim() || titleTa.trim()),
-      messageTa: (msgTa.trim() || msgEn.trim()),
-      messageEn: (msgEn.trim() || msgTa.trim()),
+      titleTa: titleTa.trim() || titleEn.trim(),
+      titleEn: titleEn.trim() || titleTa.trim(),
+      messageTa: msgTa.trim() || msgEn.trim(),
+      messageEn: msgEn.trim() || msgTa.trim(),
+      imageDataUrl: imageDataUrl.trim() || undefined,
       isUrgent,
       timestampLabel: initial?.timestampLabel ?? 'Just now',
       createdAtMillis: initial?.createdAtMillis ?? Date.now(),
@@ -70,6 +87,7 @@ export const AdminAlertDialog: React.FC<{
           <button
             type="button"
             onClick={handleSave}
+            data-testid="save_alert_dialog_btn"
             className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
           >
             {strings.saveLabel}
@@ -112,6 +130,47 @@ export const AdminAlertDialog: React.FC<{
           onChange={(e) => setMsgEn(e.target.value)}
           className={inputCls}
         />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.alertPhotoLabel}</label>
+        <div className="space-y-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+          {imageDataUrl.trim() && (
+            <SafeImage
+              src={imageDataUrl}
+              alt="Announcement preview"
+              className="h-36 w-full rounded-lg border border-[#E5E0D5] object-cover"
+            />
+          )}
+          <div className="flex flex-wrap items-center gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-[#064E3B] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#047857]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>{strings.uploadImageButton}</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                data-testid="admin_alert_photo_input"
+                className="hidden"
+              />
+            </label>
+            {imageDataUrl.trim() && (
+              <button
+                type="button"
+                onClick={() => setImageDataUrl('')}
+                className="rounded-lg border border-[#FCA5A5] bg-[#FEE2E2] px-3 py-1.5 text-xs font-bold text-[#B91C1C]"
+              >
+                {strings.removePhotoButton}
+              </button>
+            )}
+          </div>
+          <input
+            type="text"
+            value={imageDataUrl}
+            onChange={(e) => setImageDataUrl(e.target.value)}
+            placeholder={strings.imageUrlPlaceholder}
+            className={inputCls}
+          />
+        </div>
       </div>
       <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer">
         <input
@@ -283,7 +342,7 @@ export const AdminLeadDialog: React.FC<{
     initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
   );
   const [name, setName] = useState(initial?.name ?? '');
-  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/IC/');
   const [roleTa, setRoleTa] = useState(
     initial?.roleTa ?? 'பிரிவு ஒருங்கிணைப்பாளர்'
   );
@@ -530,7 +589,7 @@ export const AdminNoteDialog: React.FC<{
   const { strings } = useFia();
   const [title, setTitle] = useState(initial?.title ?? '');
   const [subjectCode, setSubjectCode] = useState(
-    initial?.subjectCode ?? 'ISC 22013'
+    initial?.subjectCode ?? 'IBM 22013'
   );
   const [subjectName, setSubjectName] = useState(initial?.subjectName ?? '');
   const [trackId, setTrackId] = useState<AcademicTrackId>(
@@ -542,7 +601,7 @@ export const AdminNoteDialog: React.FC<{
   const [content, setContent] = useState(initial?.linkOrContent ?? '');
   const [authorName, setAuthorName] = useState(initial?.authorName ?? 'Admin');
   const [authorReg, setAuthorReg] = useState(
-    initial?.authorRegNo ?? 'SEU/IS/22/001'
+    initial?.authorRegNo ?? 'SEU/IS/22/IC/000'
   );
 
   const handleSave = () => {
@@ -796,7 +855,7 @@ export const AdminStudentDueDialog: React.FC<{
   onSave: (due: StudentDue) => void;
 }> = ({ initial, onClose, onSave }) => {
   const { strings } = useFia();
-  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/IC/');
   const [name, setName] = useState(initial?.studentName ?? '');
   const [trackId, setTrackId] = useState<AcademicTrackId>(
     initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
@@ -939,7 +998,7 @@ export const AdminCandidateDialog: React.FC<{
 }> = ({ initial, onClose, onSave }) => {
   const { strings } = useFia();
   const [name, setName] = useState(initial?.name ?? '');
-  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/IC/');
   const [positionId, setPositionId] = useState<ElectionPositionId>(
     (ELECTION_POSITIONS.find((p) => p.id === initial?.positionId)?.id ??
       'PRESIDENT') as ElectionPositionId
@@ -1143,7 +1202,7 @@ export const AdminStudentAccountDialog: React.FC<{
   onSave: (student: StudentDirectoryEntry) => void;
 }> = ({ initial, onClose, onSave }) => {
   const { strings } = useFia();
-  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/IC/');
   const [name, setName] = useState(initial?.name ?? '');
   const [trackId, setTrackId] = useState<AcademicTrackId>(
     initial ? getTrackById(initial.trackId).id : 'IS_GENERAL'
@@ -1299,7 +1358,7 @@ export const AdminCommitteeMemberDialog: React.FC<{
   onSave: (member: ElectionCommitteeMember) => void;
 }> = ({ initial, directory, onClose, onSave }) => {
   const { strings } = useFia();
-  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/');
+  const [regNo, setRegNo] = useState(initial?.regNo ?? 'SEU/IS/22/IC/');
   const [name, setName] = useState(initial?.name ?? '');
   const [roleTa, setRoleTa] = useState(
     initial?.roleTa ?? 'தேர்தல் கண்காணிப்பாளர்'
@@ -1503,6 +1562,184 @@ export const AdminReleaseTimeDialog: React.FC<{
           {strings.invalidDateTimeError}
         </div>
       )}
+    </Modal>
+  );
+};
+
+export const AdminPollDialog: React.FC<{
+  initial: BatchPoll | null;
+  onClose: () => void;
+  onSave: (poll: Omit<BatchPoll, 'id'> & { id?: number }) => void;
+}> = ({ initial, onClose, onSave }) => {
+  const { strings } = useFia();
+  const [questionTa, setQuestionTa] = useState(initial?.questionTa ?? '');
+  const [questionEn, setQuestionEn] = useState(initial?.questionEn ?? '');
+  const [isOpen, setIsOpen] = useState(initial?.isOpen ?? true);
+  const [options, setOptions] = useState<PollOption[]>(
+    initial?.options?.length
+      ? initial.options
+      : [
+          { id: 'opt_1', textTa: '', textEn: '' },
+          { id: 'opt_2', textTa: '', textEn: '' },
+        ]
+  );
+
+  const handleOptionChange = (
+    idx: number,
+    field: 'textTa' | 'textEn',
+    value: string
+  ) => {
+    setOptions((prev) =>
+      prev.map((opt, i) => (i === idx ? { ...opt, [field]: value } : opt))
+    );
+  };
+
+  const handleAddOption = () => {
+    if (options.length >= 6) return;
+    setOptions((prev) => [
+      ...prev,
+      { id: `opt_${Date.now()}_${prev.length + 1}`, textTa: '', textEn: '' },
+    ]);
+  };
+
+  const handleRemoveOption = (idx: number) => {
+    if (options.length <= 2) return;
+    setOptions((prev) => prev.filter((_, i) => i !== idx));
+  };
+
+  const handleSave = () => {
+    if (!questionTa.trim() && !questionEn.trim()) return;
+    const cleanedOptions = options
+      .map((opt, idx) => {
+        const ta = opt.textTa.trim();
+        const en = opt.textEn.trim();
+        return {
+          id: opt.id.trim() || `opt_${idx + 1}`,
+          textTa: ta || en,
+          textEn: en || ta,
+        };
+      })
+      .filter((opt) => opt.textTa.length > 0 && opt.textEn.length > 0)
+      .slice(0, 6);
+
+    if (cleanedOptions.length < 2) return;
+
+    onSave({
+      id: initial?.id,
+      questionTa: questionTa.trim() || questionEn.trim(),
+      questionEn: questionEn.trim() || questionTa.trim(),
+      options: cleanedOptions,
+      isOpen,
+      createdAtMillis: initial?.createdAtMillis ?? Date.now(),
+    });
+  };
+
+  return (
+    <Modal
+      title={strings.addPollTitle}
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+          >
+            {strings.cancelLabel}
+          </button>
+          <button
+            type="button"
+            onClick={handleSave}
+            data-testid="save_poll_dialog_btn"
+            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+          >
+            {strings.saveLabel}
+          </button>
+        </>
+      }
+    >
+      <div>
+        <label className={labelCls}>{strings.pollQuestionEnLabel}</label>
+        <input
+          type="text"
+          value={questionEn}
+          onChange={(e) => setQuestionEn(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+      <div>
+        <label className={labelCls}>{strings.pollQuestionTaLabel}</label>
+        <input
+          type="text"
+          value={questionTa}
+          onChange={(e) => setQuestionTa(e.target.value)}
+          className={inputCls}
+        />
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between gap-2">
+          <label className="text-xs font-semibold text-[#111827]">
+            {strings.pollOptionsLabel} ({options.length}/6)
+          </label>
+          {options.length < 6 && (
+            <button
+              type="button"
+              onClick={handleAddOption}
+              className="inline-flex items-center gap-1 rounded-lg bg-[#FEF3C7] px-2.5 py-1 text-[11px] font-bold text-[#B45309] hover:bg-[#FDE68A]"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>{strings.addPollOptionBtn}</span>
+            </button>
+          )}
+        </div>
+
+        <div className="space-y-2">
+          {options.map((opt, idx) => (
+            <div
+              key={opt.id}
+              className="flex items-start gap-2 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-2.5"
+            >
+              <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <input
+                  type="text"
+                  value={opt.textEn}
+                  onChange={(e) => handleOptionChange(idx, 'textEn', e.target.value)}
+                  placeholder={`Option ${idx + 1} (English)`}
+                  className={inputCls}
+                />
+                <input
+                  type="text"
+                  value={opt.textTa}
+                  onChange={(e) => handleOptionChange(idx, 'textTa', e.target.value)}
+                  placeholder={`தேர்வு ${idx + 1} (தமிழ்)`}
+                  className={inputCls}
+                />
+              </div>
+              {options.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => handleRemoveOption(idx)}
+                  aria-label="Remove option"
+                  className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2]"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer">
+        <input
+          type="checkbox"
+          checked={isOpen}
+          onChange={(e) => setIsOpen(e.target.checked)}
+          className="h-4 w-4 accent-[#064E3B]"
+        />
+        <span>{strings.pollStatusToggleLabel}</span>
+      </label>
     </Modal>
   );
 };

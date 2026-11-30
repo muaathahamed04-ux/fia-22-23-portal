@@ -743,7 +743,7 @@ export function defaultGpaCoursesForStudent(
   startingId: number
 ): GpaCourse[] {
   return [
-    { id: startingId, ownerRegNo, courseCode: 'ISC 22013', courseTitle: 'Usul al-Fiqh', credits: 3, gradeLetter: 'A' },
+    { id: startingId, ownerRegNo, courseCode: 'IBM 22013', courseTitle: 'Islamic Business Management', credits: 3, gradeLetter: 'A' },
     { id: startingId + 1, ownerRegNo, courseCode: 'ARB 22013', courseTitle: 'Arabic Prose & Literature', credits: 3, gradeLetter: 'A-' },
     { id: startingId + 2, ownerRegNo, courseCode: 'SHR 22053', courseTitle: 'Comparative Fiqh', credits: 3, gradeLetter: 'B+' },
     { id: startingId + 3, ownerRegNo, courseCode: 'IBF 22033', courseTitle: 'Islamic Banking & Takaful', credits: 3, gradeLetter: 'A' },

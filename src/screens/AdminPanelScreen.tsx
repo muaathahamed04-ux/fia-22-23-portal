@@ -15,6 +15,7 @@ import {
   Upload,
   XCircle,
 } from 'lucide-react';
+import { AdminCommandBox } from '../components/AdminCommandBox';
 import { SafeImage } from '../components/CommonComponents';
 import { PRIMARY_ADMIN_EMAIL } from '../data/seedData';
 import { useFia } from '../store/FiaContext';
@@ -23,6 +24,7 @@ import {
   DEFAULT_PORTAL_SETTINGS,
   type PortalSettings,
   type BaithulMaalTransaction,
+  type BatchPoll,
   type ElectionCandidate,
   type ElectionCommitteeMember,
   type PinnedAlert,
@@ -43,6 +45,7 @@ import {
   AdminCommitteeMemberDialog,
   AdminLeadDialog,
   AdminNoteDialog,
+  AdminPollDialog,
   AdminReleaseTimeDialog,
   AdminStudentAccountDialog,
   AdminStudentDueDialog,
@@ -62,6 +65,8 @@ export const AdminPanelScreen: React.FC = () => {
     isCurrentStudentAdmin,
     adminEmails,
     alerts,
+    polls,
+    pollVotes,
     officialTimetable,
     leads,
     trackUpdates,
@@ -85,6 +90,9 @@ export const AdminPanelScreen: React.FC = () => {
     removeAdminEmail,
     saveAlert,
     deleteAlert,
+    savePoll,
+    deletePoll,
+    togglePollOpen,
     saveTimetableSlot,
     deleteTimetableSlot,
     saveLead,
@@ -123,6 +131,9 @@ export const AdminPanelScreen: React.FC = () => {
   // Dialog states
   const [editingAlert, setEditingAlert] = useState<PinnedAlert | null>(null);
   const [showAlertDialog, setShowAlertDialog] = useState(false);
+
+  const [editingPoll, setEditingPoll] = useState<BatchPoll | null>(null);
+  const [showPollDialog, setShowPollDialog] = useState(false);
 
   const [editingClass, setEditingClass] = useState<TimetableEntry | null>(null);
   const [showClassDialog, setShowClassDialog] = useState(false);
@@ -352,7 +363,9 @@ export const AdminPanelScreen: React.FC = () => {
         </main>
       ) : (
         <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:px-6 space-y-5">
-          {/* 6 Management Tabs */}
+          {isGoogleAdmin && <AdminCommandBox />}
+
+          {/* Management Tabs */}
           <div className="flex flex-wrap gap-2">
             {tabLabels.map((label, idx) => (
               <button
@@ -401,6 +414,87 @@ export const AdminPanelScreen: React.FC = () => {
                       onDelete={() => deleteAlert(alert.id)}
                     />
                   ))}
+                </div>
+              </section>
+
+              <section className="space-y-3">
+                <AdminSectionHeader
+                  title={strings.managePollsTitle}
+                  addLabel={strings.addNewAction}
+                  onAdd={() => {
+                    setEditingPoll(null);
+                    setShowPollDialog(true);
+                  }}
+                />
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {polls.map((poll) => {
+                    const votesCount = pollVotes.filter(
+                      (v) => v.pollId === poll.id
+                    ).length;
+                    return (
+                      <div
+                        key={poll.id}
+                        className="flex items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-3.5"
+                      >
+                        <div className="min-w-0 flex-1 space-y-1">
+                          <span
+                            className={`inline-block rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
+                              poll.isOpen
+                                ? 'bg-[#DCFCE7] text-[#15803D]'
+                                : 'bg-[#FEE2E2] text-[#B91C1C]'
+                            }`}
+                          >
+                            {poll.isOpen
+                              ? strings.pollOpenBadge
+                              : strings.pollClosedBadge}{' '}
+                            • {votesCount} {strings.totalPollVotesLabel}
+                          </span>
+                          <div className="line-clamp-2 text-sm font-bold text-[#111827]">
+                            {language === 'ta' ? poll.questionTa : poll.questionEn}
+                          </div>
+                          <div className="line-clamp-1 text-xs text-[#4B5563]">
+                            {poll.options
+                              .map((o) => (language === 'ta' ? o.textTa : o.textEn))
+                              .join(' • ')}
+                          </div>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => togglePollOpen(poll)}
+                            aria-label={strings.pollStatusToggleLabel}
+                            title={strings.pollStatusToggleLabel}
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#D97706] hover:bg-[#FEF3C7] transition-colors"
+                          >
+                            {poll.isOpen ? (
+                              <LockOpen className="h-4 w-4" />
+                            ) : (
+                              <Lock className="h-4 w-4" />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingPoll(poll);
+                              setShowPollDialog(true);
+                            }}
+                            aria-label="Edit"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#047857] hover:bg-[#ECFDF5] transition-colors"
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => deletePoll(poll.id)}
+                            aria-label="Delete"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-xl text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
               </section>
 
@@ -1006,6 +1100,17 @@ export const AdminPanelScreen: React.FC = () => {
           onSave={(a) => {
             saveAlert(a);
             setShowAlertDialog(false);
+            showFeedback(strings.actionSavedToast);
+          }}
+        />
+      )}
+      {showPollDialog && (
+        <AdminPollDialog
+          initial={editingPoll}
+          onClose={() => setShowPollDialog(false)}
+          onSave={(p) => {
+            savePoll(p);
+            setShowPollDialog(false);
             showFeedback(strings.actionSavedToast);
           }}
         />

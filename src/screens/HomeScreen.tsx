@@ -1,16 +1,16 @@
 import React, { useMemo, useState } from 'react';
 import {
+  ArrowRight,
+  BarChart3,
   Calculator,
   CalendarOff,
-  CheckSquare,
+  CheckCircle2,
   Clock,
-  Contact,
   GraduationCap,
   MapPin,
   Megaphone,
   Pencil,
   Plus,
-  ShieldCheck,
   Trash2,
   User,
   Video,
@@ -35,12 +35,17 @@ export const HomeScreen: React.FC = () => {
   const {
     language,
     strings,
+    authUser,
     portalSettings,
     currentStudent,
     selectedDepartment,
     selectedDegreeType,
     selectedTrackId,
     alerts,
+    polls,
+    pollVotes,
+    calculatedGpa,
+    totalGpaCredits,
     officialTimetable,
     myPersonalTimetable,
     selectDepartment,
@@ -48,6 +53,7 @@ export const HomeScreen: React.FC = () => {
     selectTrack,
     saveTimetableSlot,
     deleteTimetableSlot,
+    castPollVote,
     openSecondary,
   } = useFia();
 
@@ -77,9 +83,12 @@ export const HomeScreen: React.FC = () => {
     timetableTab === 'official' ? officialClasses : myPersonalTimetable;
 
   return (
-    <div className="space-y-6">
-      {/* 1. Executive Hero Card */}
-      <section className="relative h-48 sm:h-52 w-full overflow-hidden rounded-2xl shadow-sm">
+    <div className="space-y-7">
+      {/* 1. FIRST AT TOP: Premium Institutional University, Faculty & Student Identity Banner */}
+      <section
+        data-testid="home_hero_banner"
+        className="relative overflow-hidden rounded-3xl border border-[#F59E0B]/30 bg-[#022C22] shadow-md"
+      >
         <SafeImage
           src={portalSettings.heroImageDataUrl}
           alt={
@@ -87,137 +96,292 @@ export const HomeScreen: React.FC = () => {
               ? portalSettings.universityNameTa
               : portalSettings.universityNameEn
           }
-          className="h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover"
         />
-        <div className="absolute inset-0 bg-gradient-to-r from-[#022C22]/95 via-[#064E3B]/82 to-[#064E3B]/45 p-5 sm:p-6 flex flex-col justify-between">
-          <div>
-            <span className="inline-flex items-center rounded-full border border-[#F59E0B]/70 bg-[#F59E0B]/20 px-3 py-1 text-xs font-bold text-[#FDE68A]">
-              {currentStudent
-                ? `${currentStudent.name} • ${currentStudent.regNo}`
-                : language === 'ta'
-                  ? portalSettings.batchBadgeTa
-                  : portalSettings.batchBadgeEn}
-            </span>
-          </div>
+        <div className="absolute inset-0 bg-gradient-to-br from-[#022C22]/96 via-[#064E3B]/86 to-[#022C22]/78" />
 
-          <div className="space-y-1 max-w-2xl">
-            <p className="text-xs font-semibold text-[#FDE68A] truncate">
-              {language === 'ta'
-                ? portalSettings.universityNameTa
-                : portalSettings.universityNameEn}
-            </p>
-            <h1
-              className="text-xl sm:text-2xl font-bold text-white leading-snug"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              {language === 'ta'
-                ? portalSettings.facultyNameTa
-                : portalSettings.facultyNameEn}
-            </h1>
-          </div>
+        <div className="relative p-5 sm:p-7 space-y-5">
+          {/* Top Editorial University Line + Crest */}
+          <div className="flex items-start justify-between gap-4">
+            <div className="min-w-0 space-y-1.5">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold tracking-wide text-[#FDE68A]">
+                <span>
+                  {language === 'ta'
+                    ? portalSettings.universityNameTa
+                    : portalSettings.universityNameEn}
+                </span>
+                <span aria-hidden="true">·</span>
+                <span>
+                  {language === 'ta'
+                    ? portalSettings.batchBadgeTa
+                    : portalSettings.batchBadgeEn}
+                </span>
+              </div>
 
-          <div className="flex items-center gap-2 text-xs text-white/90">
-            <GraduationCap className="h-4 w-4 shrink-0 text-[#F59E0B]" />
-            <span className="truncate">
-              {strings.selectedTrackLabel}: {activeTrackLabel}
-            </span>
-          </div>
-        </div>
-      </section>
-
-      {/* 2. Executive Quick Services Strip */}
-      <section className="space-y-2.5">
-        <h2 className="text-sm font-semibold text-[#111827]">
-          {strings.quickServicesTitle}
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          <QuickServiceTile
-            title={strings.gpaCalculatorShort}
-            icon={Calculator}
-            accentClass="bg-[#047857]/12 text-[#047857]"
-            testId="quick_gpa_btn"
-            onClick={() => openSecondary('UTILITIES')}
-          />
-          <QuickServiceTile
-            title={strings.attendanceShort}
-            icon={CheckSquare}
-            accentClass="bg-[#D97706]/12 text-[#D97706]"
-            testId="quick_attendance_btn"
-            onClick={() => openSecondary('UTILITIES')}
-          />
-          <QuickServiceTile
-            title={strings.directoryShort}
-            icon={Contact}
-            accentClass="bg-[#065F46]/12 text-[#065F46]"
-            testId="quick_directory_btn"
-            onClick={() => openSecondary('UTILITIES')}
-          />
-          <QuickServiceTile
-            title={strings.adminShort}
-            icon={ShieldCheck}
-            accentClass="bg-[#B45309]/12 text-[#B45309]"
-            testId="quick_admin_btn"
-            onClick={() => openSecondary('ADMIN_PANEL')}
-          />
-        </div>
-      </section>
-
-      {/* 3. Pinned Alerts & Urgent Updates */}
-      <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <Megaphone className="h-5 w-5 text-[#D97706]" />
-          <h2 className="text-base font-bold text-[#111827]">
-            {strings.pinnedAlertsTitle}
-          </h2>
-        </div>
-
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {alerts.map((alert) => {
-            const isUrgent = alert.isUrgent;
-            return (
-              <div
-                key={alert.id}
-                className={`rounded-2xl border p-4 shadow-xs space-y-2 ${
-                  isUrgent
-                    ? 'border-[#F59E0B]/65 bg-[#022C22] text-white'
-                    : 'border-[#E5E0D5] bg-white text-[#111827]'
-                }`}
+              <h1
+                className="text-2xl sm:text-3xl font-bold text-white leading-tight text-balance max-w-3xl"
+                style={{ fontFamily: 'var(--font-display)' }}
               >
-                <div className="flex items-center justify-between gap-2">
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
-                      isUrgent
-                        ? 'bg-[#F59E0B] text-[#022C22]'
-                        : 'bg-[#D1FAE5] text-[#064E3B]'
-                    }`}
-                  >
-                    {isUrgent ? strings.urgentTag : strings.noticeTag}
-                  </span>
-                  <span
-                    className={`font-mono text-[11px] ${
-                      isUrgent ? 'text-[#FDE68A]' : 'text-[#6B7280]'
-                    }`}
-                  >
-                    {alert.timestampLabel}
-                  </span>
+                {language === 'ta'
+                  ? portalSettings.facultyNameTa
+                  : portalSettings.facultyNameEn}
+              </h1>
+            </div>
+
+            <SafeImage
+              src={portalSettings.logoDataUrl}
+              alt={portalSettings.brandWordmark}
+              fallbackText="FIA"
+              className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-[#F59E0B]/80 object-cover shadow-sm"
+            />
+          </div>
+
+          {/* Student Name, Registration Number & Selected Track Inset Bar */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-sm">
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/20 text-[#FDE68A]">
+                <User className="h-4 w-4" />
+              </div>
+              <div className="min-w-0">
+                <div className="truncate text-sm font-bold text-white">
+                  {currentStudent ? currentStudent.name : portalSettings.brandWordmark}
                 </div>
-                <h3 className="text-sm font-bold leading-snug">
-                  {language === 'ta' ? alert.titleTa : alert.titleEn}
-                </h3>
-                <p
-                  className={`text-xs leading-relaxed ${
-                    isUrgent ? 'text-white/88' : 'text-[#4B5563]'
+                <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#FDE68A] font-mono tabular-nums">
+                  <span>{currentStudent ? currentStudent.regNo : 'FIA 22/23'}</span>
+                  {currentStudent?.hometown && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="font-sans text-white/80">
+                        {currentStudent.hometown}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 border-t border-white/10 pt-2 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0 text-xs text-white/90 min-w-0">
+              <GraduationCap className="h-4 w-4 shrink-0 text-[#F59E0B]" />
+              <span className="truncate">
+                {strings.selectedTrackLabel}:{' '}
+                <strong className="font-semibold text-white">{activeTrackLabel}</strong>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Pinned Alerts & Urgent Updates (right below the Hero Banner, with optional photos) */}
+      {alerts.length > 0 && (
+        <section className="space-y-3.5" data-testid="home_announcements_section">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
+            <div className="flex items-center gap-2">
+              <Megaphone className="h-4 w-4 text-[#D97706]" />
+              <h2 className="text-base font-bold text-[#111827]">
+                {strings.pinnedAlertsTitle}
+              </h2>
+            </div>
+            <span className="text-xs font-medium text-[#6B7280] tabular-nums">
+              {alerts.length}
+            </span>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {alerts.map((alert) => {
+              const isUrgent = alert.isUrgent;
+              const titleText = language === 'ta' ? alert.titleTa : alert.titleEn;
+              return (
+                <article
+                  key={alert.id}
+                  className={`overflow-hidden rounded-2xl border flex flex-col transition-colors ${
+                    isUrgent
+                      ? 'border-[#064E3B] bg-[#022C22] text-white'
+                      : 'border-[#E5E0D5] bg-white text-[#111827]'
                   }`}
                 >
-                  {language === 'ta' ? alert.messageTa : alert.messageEn}
-                </p>
+                  {alert.imageDataUrl && (
+                    <SafeImage
+                      src={alert.imageDataUrl}
+                      alt={titleText}
+                      className="h-48 sm:h-52 w-full object-cover border-b border-black/10"
+                    />
+                  )}
+                  <div className="p-4 sm:p-5 space-y-2 flex-1">
+                    <div
+                      className={`flex items-center gap-2 text-xs font-semibold ${
+                        isUrgent ? 'text-[#FDE68A]' : 'text-[#047857]'
+                      }`}
+                    >
+                      <span>{isUrgent ? strings.urgentTag : strings.noticeTag}</span>
+                      <span aria-hidden="true">·</span>
+                      <span
+                        className={`font-mono tabular-nums font-normal ${
+                          isUrgent ? 'text-white/75' : 'text-[#6B7280]'
+                        }`}
+                      >
+                        {alert.timestampLabel}
+                      </span>
+                    </div>
+
+                    <h3
+                      className={`text-base font-bold leading-snug ${
+                        isUrgent ? 'text-white' : 'text-[#111827]'
+                      }`}
+                    >
+                      {titleText}
+                    </h3>
+
+                    <p
+                      className={`text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
+                        isUrgent ? 'text-white/85' : 'text-[#4B5563]'
+                      }`}
+                    >
+                      {language === 'ta' ? alert.messageTa : alert.messageEn}
+                    </p>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 3. Batch Polls (if Admin created polls) */}
+      {polls.length > 0 && (
+        <section className="space-y-3.5" data-testid="home_polls_section">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
+            <div className="flex items-center gap-2">
+              <BarChart3 className="h-4 w-4 text-[#047857]" />
+              <h2 className="text-base font-bold text-[#111827]">
+                {strings.pollsSectionTitle}
+              </h2>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {polls.map((poll) => {
+              const votesForPoll = pollVotes.filter((v) => v.pollId === poll.id);
+              const totalVotes = votesForPoll.length;
+              const myVote = authUser
+                ? votesForPoll.find((v) => v.voterUid === authUser.uid)
+                : undefined;
+
+              return (
+                <div
+                  key={poll.id}
+                  data-testid={`home_poll_card_${poll.id}`}
+                  className="rounded-2xl border border-[#E5E0D5] bg-white p-4 sm:p-5 space-y-3.5"
+                >
+                  <div className="flex items-center justify-between gap-2 text-xs">
+                    <span
+                      className={`font-bold ${
+                        poll.isOpen ? 'text-[#047857]' : 'text-[#B91C1C]'
+                      }`}
+                    >
+                      {poll.isOpen ? strings.pollOpenBadge : strings.pollClosedBadge}
+                    </span>
+                    <span className="font-mono text-[#6B7280] tabular-nums">
+                      {totalVotes} {strings.totalPollVotesLabel}
+                    </span>
+                  </div>
+
+                  <h3 className="text-sm sm:text-base font-bold text-[#111827] leading-snug">
+                    {language === 'ta' ? poll.questionTa : poll.questionEn}
+                  </h3>
+
+                  <div className="space-y-2">
+                    {poll.options.map((opt) => {
+                      const optCount = votesForPoll.filter(
+                        (v) => v.optionId === opt.id
+                      ).length;
+                      const pct =
+                        totalVotes > 0 ? Math.round((optCount * 100) / totalVotes) : 0;
+                      const isChosen = myVote?.optionId === opt.id;
+                      const canVote = poll.isOpen && !myVote;
+
+                      return (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          disabled={!canVote}
+                          onClick={() => castPollVote(poll.id, opt.id)}
+                          data-testid={`poll_${poll.id}_opt_${opt.id}`}
+                          className={`relative w-full overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                            isChosen
+                              ? 'border-[#064E3B] bg-[#ECFDF5]'
+                              : canVote
+                                ? 'border-[#E5E0D5] bg-[#FAF9F6] hover:border-[#047857]'
+                                : 'border-[#E5E0D5] bg-[#FAF9F6]/70 cursor-default'
+                          }`}
+                        >
+                          <div
+                            className={`absolute inset-y-0 left-0 transition-all duration-300 ${
+                              isChosen ? 'bg-[#047857]/18' : 'bg-[#064E3B]/8'
+                            }`}
+                            style={{ width: `${pct}%` }}
+                          />
+                          <div className="relative flex items-center justify-between gap-2">
+                            <span className="flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
+                              {isChosen && (
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                              )}
+                              <span>{language === 'ta' ? opt.textTa : opt.textEn}</span>
+                            </span>
+                            <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-[#064E3B]">
+                              {pct}% ({optCount})
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {myVote && (
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <span>{strings.pollVotedBadge}</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* 4. Standalone Executive GPA Calculator Card */}
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-5">
+          <div className="flex items-center gap-4 min-w-0">
+            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#064E3B]">
+              <Calculator className="h-6 w-6" />
+            </div>
+            <div className="min-w-0 space-y-0.5">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                <h2 className="text-base font-bold text-[#111827]">
+                  {strings.gpaCalculatorShort}
+                </h2>
+                <span className="font-mono text-xs font-bold tabular-nums text-[#B45309]">
+                  {calculatedGpa.toFixed(2)} GPA · {totalGpaCredits} {strings.creditsLabel}
+                </span>
               </div>
-            );
-          })}
+              <p className="text-xs text-[#4B5563]">{strings.gpaHomeSubtitle}</p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => openSecondary('UTILITIES')}
+            data-testid="quick_gpa_btn"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#047857] transition-colors whitespace-nowrap shrink-0"
+          >
+            <span>{strings.openGpaCalculatorBtn}</span>
+            <ArrowRight className="h-4 w-4 text-[#FDE68A]" />
+          </button>
         </div>
       </section>
 
-      {/* 4. Department & Track Filter */}
+      {/* 5. Department & Track Filter */}
       <DepartmentTrackFilterCard
         language={language}
         strings={strings}
@@ -230,11 +394,11 @@ export const HomeScreen: React.FC = () => {
         onSelectTrack={selectTrack}
       />
 
-      {/* 5. Today's Smart Timetable */}
-      <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+      {/* 6. Today's Smart Timetable */}
+      <section className="space-y-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
           <div className="flex items-center gap-2">
-            <Clock className="h-5 w-5 text-[#047857]" />
+            <Clock className="h-4 w-4 text-[#047857]" />
             <h2 className="text-base font-bold text-[#111827]">
               {strings.todaysTimetableTitle}
             </h2>
@@ -295,20 +459,19 @@ export const HomeScreen: React.FC = () => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {displayedSlots.map((entry) => {
               const track = getTrackById(entry.trackId);
               const isZoom = entry.hallOrZoom.toLowerCase().includes('zoom');
               return (
                 <div
                   key={entry.id}
-                  className="flex items-start gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4 shadow-xs"
+                  className="flex items-start gap-3.5 rounded-2xl border border-[#E5E0D5] bg-white p-4"
                 >
-                  {/* Time Accent Column */}
                   <div
-                    className={`shrink-0 rounded-xl border px-2.5 py-2 text-center font-mono text-[11px] tabular-nums ${
+                    className={`shrink-0 rounded-xl border px-3 py-2 text-center font-mono text-[11px] tabular-nums ${
                       entry.isPersonal
-                        ? 'border-[#F59E0B]/50 bg-[#FEF3C7] text-[#B45309]'
+                        ? 'border-[#F59E0B]/40 bg-[#FFFBEB] text-[#B45309]'
                         : 'border-[#D1FAE5] bg-[#ECFDF5] text-[#064E3B]'
                     }`}
                   >
@@ -325,7 +488,7 @@ export const HomeScreen: React.FC = () => {
                       {!entry.isPersonal ? (
                         <TrackBadge track={track} language={language} />
                       ) : (
-                        <span className="rounded-full bg-[#FEF3C7] px-2 py-0.5 font-mono text-[10.5px] font-semibold text-[#B45309]">
+                        <span className="font-mono text-[11px] font-semibold text-[#B45309]">
                           {entry.dayOfWeek}
                         </span>
                       )}
@@ -361,7 +524,7 @@ export const HomeScreen: React.FC = () => {
                               setShowSlotDialog(true);
                             }}
                             aria-label={strings.editSlot}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#047857] hover:bg-[#ECFDF5] transition-colors"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#047857] hover:bg-[#ECFDF5] transition-colors"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -369,7 +532,7 @@ export const HomeScreen: React.FC = () => {
                             type="button"
                             onClick={() => deleteTimetableSlot(entry.id)}
                             aria-label={strings.deleteSlot}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
+                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -399,30 +562,6 @@ export const HomeScreen: React.FC = () => {
   );
 };
 
-const QuickServiceTile: React.FC<{
-  title: string;
-  icon: React.ComponentType<{ className?: string }>;
-  accentClass: string;
-  testId: string;
-  onClick: () => void;
-}> = ({ title, icon: Icon, accentClass, testId, onClick }) => (
-  <button
-    type="button"
-    onClick={onClick}
-    data-testid={testId}
-    className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#E5E0D5] bg-white px-3 py-3.5 shadow-xs hover:border-[#047857]/40 hover:bg-[#FAF9F6] transition-colors"
-  >
-    <span
-      className={`inline-flex h-9 w-9 items-center justify-center rounded-full ${accentClass}`}
-    >
-      <Icon className="h-5 w-5" />
-    </span>
-    <span className="truncate max-w-full text-xs font-semibold text-[#111827]">
-      {title}
-    </span>
-  </button>
-);
-
 const TimetableSlotDialog: React.FC<{
   initial: TimetableEntry | null;
   defaultTrackId: AcademicTrackId;
@@ -430,7 +569,7 @@ const TimetableSlotDialog: React.FC<{
   onSave: (entry: Omit<TimetableEntry, 'id'> & { id?: number }) => void;
 }> = ({ initial, defaultTrackId, onClose, onSave }) => {
   const { language, strings } = useFia();
-  const [code, setCode] = useState(initial?.subjectCode ?? 'STUDY-01');
+  const [code, setCode] = useState(initial?.subjectCode ?? 'IBM 22013');
   const [title, setTitle] = useState(
     initial == null
       ? ''
@@ -499,7 +638,7 @@ const TimetableSlotDialog: React.FC<{
       </div>
       <div>
         <label className="mb-1 block text-xs font-semibold text-[#111827]">
-          {strings.subjectNameLabel}
+          {strings.courseTitleLabel}
         </label>
         <input
           type="text"

@@ -10,6 +10,21 @@ export default defineConfig(({ mode }) => {
   return {
     base,
     plugins: [
+      {
+        name: 'disable-vite-ws-when-hmr-off',
+        apply: 'serve',
+        transform(code, id) {
+          if (
+            id.replace(/\\/g, '/').endsWith('/vite/dist/client/client.mjs')
+          ) {
+            return code.replace(
+              'transport.connect(createHMRHandler(handleMessage));',
+              '/* HMR disabled: WebSocket connection skipped */'
+            );
+          }
+          return null;
+        },
+      },
       react(),
       tailwindcss(),
       VitePWA({
@@ -107,6 +122,7 @@ export default defineConfig(({ mode }) => {
       host: '0.0.0.0',
       port: 3000,
       hmr: false,
+      ws: false,
     },
   };
 });

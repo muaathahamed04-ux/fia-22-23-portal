@@ -168,6 +168,29 @@ export interface PinnedAlert {
   isUrgent: boolean;
   timestampLabel: string;
   createdAtMillis: number;
+  imageDataUrl?: string;
+}
+
+export interface PollOption {
+  id: string;
+  textTa: string;
+  textEn: string;
+}
+
+export interface BatchPoll {
+  id: number;
+  questionTa: string;
+  questionEn: string;
+  options: PollOption[];
+  isOpen: boolean;
+  createdAtMillis: number;
+}
+
+export interface PollVote {
+  pollId: number;
+  optionId: string;
+  voterUid: string;
+  votedAtMillis: number;
 }
 
 export interface TrackLead {
@@ -345,7 +368,7 @@ export type StudentLoginResult =
 
 export type VoteResult = 'SUCCESS' | 'ALREADY_VOTED' | 'INVALID_REG_NO';
 
-export const REG_NO_REGEX = /^SEU\/(IS|AL)\/22\/\d{3,4}$/;
+export const REG_NO_REGEX = /^SEU\/(IS|AL)\/22\/([A-Z]{2,4}\/)?\d{3,4}$/;
 
 export function getDepartmentTitle(deptId: DepartmentId, lang: AppLanguage): string {
   const dept = DEPARTMENTS.find((d) => d.id === deptId) ?? DEPARTMENTS[0];

@@ -24,6 +24,7 @@ export const StudentLoginScreen: React.FC = () => {
     portalSettings,
     authUser,
     isAuthReady,
+    isGoogleAdmin,
     matchedStudentProfile,
     pendingEnrollments,
     toggleLanguage,
@@ -47,22 +48,29 @@ export const StudentLoginScreen: React.FC = () => {
   const [submittedRegNo, setSubmittedRegNo] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
 
-  // Pre-fill Google email and matched student Reg No when available
+  const myLatestEnrollment = pendingEnrollments.find(
+    (e) => authUser && e.applicantUid === authUser.uid
+  );
+
+  // Pre-fill Google email/name and auto-select Enroll for brand-new Google users
   useEffect(() => {
     if (authUser?.email && !email) {
       setEmail(authUser.email);
     }
-  }, [authUser, email]);
+    if (authUser?.displayName && !fullName) {
+      setFullName(authUser.displayName);
+    }
+  }, [authUser, email, fullName]);
 
   useEffect(() => {
-    if (matchedStudentProfile && !regNo) {
-      setRegNo(matchedStudentProfile.regNo);
+    if (!authUser) return;
+    if (matchedStudentProfile) {
+      if (!regNo) setRegNo(matchedStudentProfile.regNo);
+      setModeTab('signin');
+    } else if (!myLatestEnrollment && !submittedRegNo) {
+      setModeTab('signup');
     }
-  }, [matchedStudentProfile, regNo]);
-
-  const myLatestEnrollment = pendingEnrollments.find(
-    (e) => authUser && e.applicantUid === authUser.uid
-  );
+  }, [authUser, matchedStudentProfile, myLatestEnrollment, submittedRegNo, regNo]);
 
   const handleGoogleSignIn = async () => {
     setIsBusy(true);
@@ -147,15 +155,17 @@ export const StudentLoginScreen: React.FC = () => {
                 />
                 <PWAInstallButton />
               </div>
-              <button
-                type="button"
-                onClick={() => openSecondary('ADMIN_PANEL')}
-                data-testid="login_admin_btn"
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-semibold text-[#FDE68A] border border-[#F59E0B]/40 hover:bg-[#065F46] transition-colors whitespace-nowrap shrink-0"
-              >
-                <ShieldCheck className="h-4 w-4" />
-                <span>{strings.adminShort}</span>
-              </button>
+              {isGoogleAdmin && (
+                <button
+                  type="button"
+                  onClick={() => openSecondary('ADMIN_PANEL')}
+                  data-testid="login_admin_btn"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-semibold text-[#FDE68A] border border-[#F59E0B]/40 hover:bg-[#065F46] transition-colors whitespace-nowrap shrink-0"
+                >
+                  <ShieldCheck className="h-4 w-4" />
+                  <span>{strings.adminShort}</span>
+                </button>
+              )}
             </div>
 
             <div className="flex items-center gap-3.5">
@@ -340,28 +350,7 @@ export const StudentLoginScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Reg No Input */}
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                {strings.authorRegNoLabel}
-              </label>
-              <div className="relative">
-                <IdCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
-                <input
-                  type="text"
-                  value={regNo}
-                  onChange={(e) => {
-                    setRegNo(e.target.value.toUpperCase());
-                    setErrorMsg(null);
-                  }}
-                  placeholder="SEU/IS/22/001"
-                  data-testid="login_regno_input"
-                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                />
-              </div>
-            </div>
-
-            {/* Enrollment extra fields */}
+            {/* Enrollment Onboarding Fields (Name, Contact Number, Registration Number, City) */}
             {modeTab === 'signup' && (
               <div className="space-y-3">
                 <div>
@@ -384,6 +373,66 @@ export const StudentLoginScreen: React.FC = () => {
                   </div>
                 </div>
 
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                      {strings.phoneLabel} *
+                    </label>
+                    <input
+                      type="text"
+                      value={phone}
+                      onChange={(e) => {
+                        setPhone(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="077 123 4567"
+                      data-testid="enroll_phone_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 font-mono text-sm tabular-nums text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                      {strings.hometownLabel} *
+                    </label>
+                    <input
+                      type="text"
+                      value={hometown}
+                      onChange={(e) => {
+                        setHometown(e.target.value);
+                        setErrorMsg(null);
+                      }}
+                      placeholder="Sammanthurai"
+                      data-testid="enroll_hometown_input"
+                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Registration Number Input */}
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[#111827]">
+                {strings.authorRegNoLabel} *
+              </label>
+              <div className="relative">
+                <IdCard className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
+                <input
+                  type="text"
+                  value={regNo}
+                  onChange={(e) => {
+                    setRegNo(e.target.value.toUpperCase());
+                    setErrorMsg(null);
+                  }}
+                  placeholder="SEU/IS/22/IC/000"
+                  data-testid="login_regno_input"
+                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {modeTab === 'signup' && (
+              <div className="space-y-3">
                 <div>
                   <div className="mb-1.5 text-xs font-semibold text-[#064E3B]">
                     {strings.selectedTrackLabel}
@@ -406,38 +455,6 @@ export const StudentLoginScreen: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                      {strings.hometownLabel}
-                    </label>
-                    <input
-                      type="text"
-                      value={hometown}
-                      onChange={(e) => setHometown(e.target.value)}
-                      placeholder="Oluvil"
-                      data-testid="enroll_hometown_input"
-                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                    />
-                  </div>
-                  <div>
-                    <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                      {strings.phoneLabel} *
-                    </label>
-                    <input
-                      type="text"
-                      value={phone}
-                      onChange={(e) => {
-                        setPhone(e.target.value);
-                        setErrorMsg(null);
-                      }}
-                      placeholder="077 123 4567"
-                      data-testid="enroll_phone_input"
-                      className="w-full rounded-xl border border-[#E5E0D5] bg-white px-3 py-2 text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
-                    />
-                  </div>
-                </div>
-
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#111827]">
                     {strings.emailLabel}
@@ -457,24 +474,25 @@ export const StudentLoginScreen: React.FC = () => {
               </div>
             )}
 
-            {/* PIN Input */}
+            {/* 4-Digit PIN Input */}
             <div>
               <label className="mb-1 block text-xs font-semibold text-[#111827]">
-                {strings.studentPinLabel}
+                {strings.studentPinLabel} *
               </label>
               <div className="relative">
                 <KeyRound className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#047857]" />
                 <input
                   type="password"
                   inputMode="numeric"
+                  maxLength={4}
                   value={pin}
                   onChange={(e) => {
-                    setPin(e.target.value);
+                    setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
                     setErrorMsg(null);
                   }}
                   placeholder="••••"
                   data-testid="login_pin_input"
-                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
+                  className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm tracking-[0.25em] tabular-nums text-[#111827] focus:border-[#064E3B] focus:outline-none"
                 />
               </div>
             </div>
