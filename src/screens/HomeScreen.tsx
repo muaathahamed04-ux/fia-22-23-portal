@@ -29,7 +29,9 @@ import {
   getAllTracksCount,
 } from '../components/CommonComponents';
 import { Modal } from '../components/Modal';
+import { VoiceAudioPlayer } from '../components/VoiceAudioComponents';
 import { useFia } from '../store/FiaContext';
+import { resolveHeroBackdrop, resolvePortalCrest } from '../utils/portalMedia';
 import {
   type AcademicTrackId,
   type TimetableEntry,
@@ -133,114 +135,130 @@ export const HomeScreen: React.FC = () => {
 
   return (
     <div className="space-y-6 sm:space-y-7">
-      {/* 1. VERY TOP: Clean, Modern High-End Institutional & Student Identity Hero Card */}
+      {/* 1. VERY TOP: Bespoke Royal Architectural Showcase & Frosted Sapphire Student Identity Banner */}
       <section
         data-testid="home_hero_banner"
-        className="overflow-hidden rounded-3xl border border-[#E4E0D5] bg-white shadow-[0_14px_38px_-20px_rgba(11,37,58,0.18)]"
+        className="relative overflow-hidden rounded-[28px] border border-[#E9B44C]/35 bg-[#061524] shadow-[0_24px_56px_-22px_rgba(6,21,36,0.58)]"
       >
-        {/* Upper Institutional Masthead */}
-        <div className="relative overflow-hidden border-b border-[#E9B44C]/35 bg-[#0B253A]">
-          <SafeImage
-            src={portalSettings.heroImageDataUrl}
-            alt={
-              language === 'ta'
-                ? portalSettings.universityNameTa
-                : portalSettings.universityNameEn
-            }
-            className="absolute inset-0 h-full w-full object-cover opacity-25"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-[#081C2E]/96 via-[#0B253A]/92 to-[#123C59]/88" />
-          <div className="fia-hero-lattice absolute inset-0 opacity-60 pointer-events-none" />
+        <SafeImage
+          src={resolveHeroBackdrop(portalSettings.heroImageDataUrl)}
+          alt={
+            language === 'ta'
+              ? portalSettings.universityNameTa
+              : portalSettings.universityNameEn
+          }
+          className="absolute inset-0 h-full w-full object-cover opacity-75 sm:opacity-85"
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-[#061524]/95 via-[#092035]/80 to-[#0B253A]/52" />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#061524]/90 via-transparent to-[#061524]/35 pointer-events-none" />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top_left,rgba(233,180,76,0.18),transparent_52%)]"
+        />
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-2.5 sm:inset-3.5 rounded-[20px] border border-[#E9B44C]/28"
+        />
 
-          <div className="relative flex items-center justify-between gap-4 px-5 py-4 sm:px-7 sm:py-5">
-            <div className="min-w-0 space-y-1">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] sm:text-xs font-semibold tracking-wide text-[#F3D58D]">
-                <span>
+        <div className="relative grid grid-cols-1 lg:grid-cols-12 items-center gap-5 lg:gap-7 p-5 sm:p-7 lg:p-8">
+          {/* Left Institutional Prestige */}
+          <div className="lg:col-span-7 min-w-0 space-y-4">
+            <div className="flex items-start gap-3.5 sm:gap-4">
+              <SafeImage
+                src={resolvePortalCrest(portalSettings.logoDataUrl)}
+                alt={portalSettings.brandWordmark}
+                fallbackText="FIA"
+                className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-full ring-2 ring-[#E9B44C]/85 ring-offset-2 ring-offset-[#071929] object-cover shadow-lg"
+              />
+              <div className="min-w-0 space-y-1.5 pt-0.5">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold tracking-wide text-[#F6D78E]">
+                  <span>
+                    {language === 'ta'
+                      ? portalSettings.universityNameTa
+                      : portalSettings.universityNameEn}
+                  </span>
+                  <span aria-hidden="true" className="text-[#E9B44C]/70">
+                    ·
+                  </span>
+                  <span>
+                    {language === 'ta'
+                      ? portalSettings.batchBadgeTa
+                      : portalSettings.batchBadgeEn}
+                  </span>
+                </div>
+
+                <h1
+                  className="text-xl sm:text-[26px] lg:text-[30px] font-bold text-white leading-[1.18] tracking-tight text-balance max-w-2xl"
+                  style={{ fontFamily: 'var(--font-display)' }}
+                >
                   {language === 'ta'
-                    ? portalSettings.universityNameTa
-                    : portalSettings.universityNameEn}
-                </span>
-                <span aria-hidden="true">·</span>
-                <span>
-                  {language === 'ta'
-                    ? portalSettings.batchBadgeTa
-                    : portalSettings.batchBadgeEn}
-                </span>
-              </div>
-
-              <h1
-                className="text-xl sm:text-2xl lg:text-[26px] font-bold text-white leading-tight text-balance max-w-3xl"
-                style={{ fontFamily: 'var(--font-display)' }}
-              >
-                {language === 'ta'
-                  ? portalSettings.facultyNameTa
-                  : portalSettings.facultyNameEn}
-              </h1>
-            </div>
-
-            <SafeImage
-              src={portalSettings.logoDataUrl}
-              alt={portalSettings.brandWordmark}
-              fallbackText="FIA"
-              className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-[#E9B44C]/85 object-cover shadow-sm"
-            />
-          </div>
-        </div>
-
-        {/* Lower Clean Student Profile & Track Switcher Bar */}
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 bg-white p-5 sm:px-7 sm:py-5">
-          <div className="flex items-center gap-3.5 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#0B253A] to-[#164E63] text-sm font-bold tracking-wide text-[#FDE68A] shadow-xs">
-              {studentInitials}
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <div className="truncate text-base sm:text-lg font-bold text-[#0B253A]">
-                {currentStudent ? currentStudent.name : portalSettings.brandWordmark}
-              </div>
-              <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono tabular-nums text-[#0E7490] font-semibold">
-                <span>{currentStudent ? currentStudent.regNo : 'FIA 22/23'}</span>
-                {currentStudent?.hometown && (
-                  <>
-                    <span aria-hidden="true" className="text-[#9CA3AF]">
-                      ·
-                    </span>
-                    <span className="font-sans font-medium text-[#4B5563]">
-                      {currentStudent.hometown}
-                    </span>
-                  </>
-                )}
+                    ? portalSettings.facultyNameTa
+                    : portalSettings.facultyNameEn}
+                </h1>
               </div>
             </div>
+
+            <div className="h-px w-full max-w-lg bg-gradient-to-r from-[#E9B44C]/75 via-[#E9B44C]/25 to-transparent" />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between lg:justify-end gap-3 rounded-2xl border border-[#E4E0D5] bg-[#F7F6F2]/85 px-4 py-2.5 min-w-0">
-            <div className="flex items-center gap-2 text-xs text-[#374151] min-w-0">
-              <GraduationCap className="h-4 w-4 shrink-0 text-[#C88A1E]" />
-              <span className="truncate max-w-[210px] sm:max-w-[260px]">
-                {strings.selectedTrackLabel}:{' '}
-                <strong className="font-semibold text-[#0B253A]">
-                  {activeTrackLabel}
-                </strong>
-              </span>
+          {/* Right Integrated Frosted-Sapphire Student Identity Glass Card */}
+          <div className="lg:col-span-5">
+            <div className="rounded-2xl border border-white/18 bg-[#071929]/72 backdrop-blur-xl p-4 sm:p-5 shadow-[0_14px_34px_-12px_rgba(0,0,0,0.48)] space-y-3.5">
+              <div className="text-[11px] font-semibold tracking-wide text-[#F3D58D]/90">
+                {strings.homeStudentIdentityKicker}
+              </div>
+
+              <div className="flex items-center gap-3.5 min-w-0">
+                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FDE68A] via-[#E9B44C] to-[#C88A1E] text-sm font-extrabold tracking-wide text-[#071929] shadow-sm">
+                  {studentInitials}
+                </div>
+                <div className="min-w-0 space-y-0.5">
+                  <div className="truncate text-base sm:text-lg font-bold text-white leading-snug">
+                    {currentStudent ? currentStudent.name : portalSettings.brandWordmark}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 text-xs font-mono tabular-nums text-[#FDE68A] font-semibold">
+                    <span>{currentStudent ? currentStudent.regNo : 'FIA 22/23'}</span>
+                    {currentStudent?.hometown && (
+                      <>
+                        <span aria-hidden="true" className="text-white/40">
+                          ·
+                        </span>
+                        <span className="font-sans font-medium text-white/80">
+                          {currentStudent.hometown}
+                        </span>
+                      </>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/12 pt-3">
+                <div className="flex items-center gap-2 text-xs text-white/85 min-w-0">
+                  <GraduationCap className="h-4 w-4 shrink-0 text-[#E9B44C]" />
+                  <span className="truncate max-w-[200px] sm:max-w-[230px] font-semibold text-white">
+                    {activeTrackLabel}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleOpenTrackSwitch}
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl bg-gradient-to-r from-[#F3D58D] via-[#E9B44C] to-[#D4972A] px-3.5 py-1.5 text-xs font-bold text-[#071929] shadow-xs hover:brightness-105 transition-all whitespace-nowrap shrink-0"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5" />
+                  <span>{strings.homeSwitchTrackBtn}</span>
+                </button>
+              </div>
             </div>
-            <button
-              type="button"
-              onClick={handleOpenTrackSwitch}
-              className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#0B253A] px-3.5 py-1.5 text-xs font-semibold text-[#FDE68A] hover:bg-[#123C59] transition-colors whitespace-nowrap shrink-0"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{strings.homeSwitchTrackBtn}</span>
-            </button>
           </div>
         </div>
       </section>
 
-      {/* 2. SECOND SECTION: Pink Alert & Urgent Updates — Frosted Rose-Glass Morphism Banner */}
+      {/* 2. SECOND SECTION: Pink Alert & Urgent Updates — Couture Frosted Rose-Quartz Glass & Admin Voice */}
       <section
         data-testid="home_announcements_section"
-        className="relative overflow-hidden rounded-3xl border border-[#F43F5E]/25 bg-gradient-to-br from-[#FFF1F2]/88 via-white/75 to-[#FCE7F3]/85 backdrop-blur-xl shadow-[0_18px_45px_-22px_rgba(190,18,60,0.28)]"
+        className="relative overflow-hidden rounded-[26px] border border-[#F43F5E]/22 bg-gradient-to-br from-[#FFF6F8]/95 via-[#FFF0F4]/88 to-[#FCE7F3]/92 backdrop-blur-2xl shadow-[0_20px_50px_-24px_rgba(159,18,57,0.26)]"
       >
-        {/* Soft ambient light orbs behind frosted glass */}
+        {/* Soft ambient light orbs behind frosted rose-quartz glass */}
         <div
           aria-hidden="true"
           className="pointer-events-none absolute -top-16 -left-16 h-48 w-48 rounded-full bg-[#FB7185]/22 blur-3xl"
@@ -253,10 +271,13 @@ export const HomeScreen: React.FC = () => {
         <div className="relative p-4 sm:p-6 space-y-4">
           <div className="flex items-center justify-between gap-3 border-b border-[#F43F5E]/15 pb-3">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#BE123C]/20 bg-white/75 text-[#BE123C] shadow-xs backdrop-blur-md">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#BE123C]/20 bg-white/85 text-[#BE123C] shadow-xs backdrop-blur-md">
                 <Megaphone className="h-4.5 w-4.5" />
               </div>
-              <h2 className="truncate text-base sm:text-lg font-bold text-[#881337]">
+              <h2
+                className="truncate text-base sm:text-lg font-bold text-[#881337]"
+                style={{ fontFamily: 'var(--font-display)' }}
+              >
                 {strings.pinnedAlertsTitle}
               </h2>
             </div>
@@ -266,7 +287,7 @@ export const HomeScreen: React.FC = () => {
           </div>
 
           {alerts.length === 0 ? (
-            <div className="rounded-2xl border border-[#F43F5E]/15 bg-white/65 px-4 py-3 text-xs sm:text-sm text-[#881337]/80 backdrop-blur-md">
+            <div className="rounded-2xl border border-[#F43F5E]/15 bg-white/70 px-4 py-3 text-xs sm:text-sm text-[#881337]/80 backdrop-blur-md">
               {language === 'ta'
                 ? 'தற்போது புதிய அவசர அறிவிப்புகள் எதுவும் இல்லை.'
                 : 'No urgent updates right now.'}
@@ -285,8 +306,8 @@ export const HomeScreen: React.FC = () => {
                     key={alert.id}
                     className={`overflow-hidden rounded-2xl border flex flex-col transition-all duration-200 ${
                       isUrgent
-                        ? 'border-white/25 bg-gradient-to-br from-[#BE123C]/92 via-[#9F1239]/90 to-[#831843]/90 text-white backdrop-blur-md shadow-[0_12px_28px_-14px_rgba(159,18,57,0.48)]'
-                        : 'border-[#F43F5E]/18 bg-white/78 text-[#111827] backdrop-blur-md shadow-[0_8px_22px_-14px_rgba(159,18,57,0.16)]'
+                        ? 'border-white/25 bg-gradient-to-br from-[#9F1239] via-[#881337] to-[#6B0F2B] text-white backdrop-blur-md shadow-[0_14px_30px_-14px_rgba(136,19,55,0.52)]'
+                        : 'border-[#FDA4AF]/35 bg-white/85 text-[#111827] backdrop-blur-md shadow-[0_8px_22px_-14px_rgba(159,18,57,0.16)]'
                     }`}
                   >
                     {alert.imageDataUrl && (
@@ -305,7 +326,7 @@ export const HomeScreen: React.FC = () => {
                             })
                           }
                           aria-label={strings.homeViewPhotoLabel}
-                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#0B253A]/80 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-[#0B253A] transition-colors"
+                          className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-xl border border-white/20 bg-[#071929]/82 px-3 py-1.5 text-[11px] font-semibold text-white backdrop-blur-md hover:bg-[#071929] transition-colors"
                         >
                           <Expand className="h-3.5 w-3.5 text-[#FDE68A]" />
                           <span>{strings.homeViewPhotoLabel}</span>
@@ -313,38 +334,48 @@ export const HomeScreen: React.FC = () => {
                       </div>
                     )}
 
-                    <div className="p-4 sm:p-5 space-y-2 flex-1">
-                      <div
-                        className={`flex items-center gap-2 text-xs font-semibold ${
-                          isUrgent ? 'text-[#FDE68A]' : 'text-[#BE123C]'
-                        }`}
-                      >
-                        <span>{isUrgent ? strings.urgentTag : strings.noticeTag}</span>
-                        <span aria-hidden="true">·</span>
-                        <span
-                          className={`font-mono tabular-nums font-normal ${
-                            isUrgent ? 'text-white/80' : 'text-[#6B7280]'
+                    <div className="p-4 sm:p-5 space-y-3 flex-1 flex flex-col justify-between">
+                      <div className="space-y-2">
+                        <div
+                          className={`flex items-center gap-2 text-xs font-semibold ${
+                            isUrgent ? 'text-[#FDE68A]' : 'text-[#BE123C]'
                           }`}
                         >
-                          {alert.timestampLabel}
-                        </span>
+                          <span>{isUrgent ? strings.urgentTag : strings.noticeTag}</span>
+                          <span aria-hidden="true">·</span>
+                          <span
+                            className={`font-mono tabular-nums font-normal ${
+                              isUrgent ? 'text-white/80' : 'text-[#6B7280]'
+                            }`}
+                          >
+                            {alert.timestampLabel}
+                          </span>
+                        </div>
+
+                        <h3
+                          className={`text-base font-bold leading-snug ${
+                            isUrgent ? 'text-white' : 'text-[#111827]'
+                          }`}
+                        >
+                          {titleText}
+                        </h3>
+
+                        <p
+                          className={`text-xs sm:text-[13.5px] leading-relaxed whitespace-pre-line ${
+                            isUrgent ? 'text-white/90' : 'text-[#4B5563]'
+                          }`}
+                        >
+                          {language === 'ta' ? alert.messageTa : alert.messageEn}
+                        </p>
                       </div>
 
-                      <h3
-                        className={`text-base font-bold leading-snug ${
-                          isUrgent ? 'text-white' : 'text-[#111827]'
-                        }`}
-                      >
-                        {titleText}
-                      </h3>
-
-                      <p
-                        className={`text-xs sm:text-[13.5px] leading-relaxed whitespace-pre-line ${
-                          isUrgent ? 'text-white/90' : 'text-[#4B5563]'
-                        }`}
-                      >
-                        {language === 'ta' ? alert.messageTa : alert.messageEn}
-                      </p>
+                      {alert.audioDataUrl && (
+                        <VoiceAudioPlayer
+                          src={alert.audioDataUrl}
+                          durationSec={alert.audioDurationSec}
+                          variant={isUrgent ? 'urgent' : 'notice'}
+                        />
+                      )}
                     </div>
                   </article>
                 );

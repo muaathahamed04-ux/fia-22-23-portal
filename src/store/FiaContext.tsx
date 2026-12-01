@@ -1688,6 +1688,11 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (alert: Omit<PinnedAlert, 'id'> & { id?: number }) => {
       const alertId = alert.id && alert.id > 0 ? alert.id : createUniqueIntId(data.alerts);
       const cleanImage = alert.imageDataUrl?.trim();
+      const cleanAudio = alert.audioDataUrl?.trim();
+      const cleanAudioSec =
+        typeof alert.audioDurationSec === 'number' && Number.isFinite(alert.audioDurationSec)
+          ? Math.max(0, Math.min(600, Math.round(alert.audioDurationSec)))
+          : undefined;
       const payload: PinnedAlert = {
         id: alertId,
         titleTa: clip(alert.titleTa || alert.titleEn, 200),
@@ -1698,6 +1703,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         timestampLabel: clip(alert.timestampLabel || 'Just now', 60),
         createdAtMillis: alert.createdAtMillis || Date.now(),
         ...(cleanImage ? { imageDataUrl: cleanImage.slice(0, 450000) } : {}),
+        ...(cleanAudio ? { audioDataUrl: cleanAudio.slice(0, 450000) } : {}),
+        ...(cleanAudio && cleanAudioSec !== undefined
+          ? { audioDurationSec: cleanAudioSec }
+          : {}),
       };
       void setDoc(doc(db, 'alerts', String(alertId)), payload).catch((err) =>
         handleFirestoreError(err, OperationType.WRITE, `alerts/${alertId}`)

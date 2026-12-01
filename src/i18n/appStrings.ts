@@ -310,6 +310,19 @@ export interface AppStrings {
   homeFilterTracksBtn: string;
   homeElectionLiveNotice: string;
   homeViewPhotoLabel: string;
+  voiceAnnouncementLabel: string;
+  voiceRecordStartBtn: string;
+  voiceRecordStopBtn: string;
+  voiceUploadBtn: string;
+  voiceRemoveBtn: string;
+  voiceRecordingStatus: string;
+  voiceSizeTooLargeError: string;
+  voiceMicPermissionError: string;
+  voicePlayerLabel: string;
+  voiceDictateStartBtn: string;
+  voiceDictateListeningBtn: string;
+  voiceQuickExampleLabel: string;
+  homeStudentIdentityKicker: string;
 }
 
 const tamilStrings: AppStrings = {
@@ -614,6 +627,19 @@ const tamilStrings: AppStrings = {
   homeFilterTracksBtn: 'பிரிவு வடிகட்டி',
   homeElectionLiveNotice: 'மாணவர் ஒன்றியத் தேர்தல் வாக்கெடுப்பு திறந்துள்ளது — வாக்களிக்கத் தட்டவும்',
   homeViewPhotoLabel: 'படத்தை பெரிதாக்கிப் பார்',
+  voiceAnnouncementLabel: 'அட்மின் குரல் பதிவு (Voice Message - விருப்பமானால்)',
+  voiceRecordStartBtn: 'குரல் பதிவு செய்',
+  voiceRecordStopBtn: 'நிறுத்து',
+  voiceUploadBtn: 'ஆடியோ சேர்',
+  voiceRemoveBtn: 'குரல் நீக்கு',
+  voiceRecordingStatus: 'பதிவாகிறது...',
+  voiceSizeTooLargeError: 'ஆடியோ கோப்பு 320 KB-க்கு குறைவாக இருக்க வேண்டும் (90 வினாடிகளுக்குள் பதிவு செய்யவும்).',
+  voiceMicPermissionError: 'மைக்ரோஃபோன் அனுமதி கிடைக்கவில்லை அல்லது சாதனம் ஆதரிக்கவில்லை.',
+  voicePlayerLabel: 'அட்மின் குரல் செய்தி',
+  voiceDictateStartBtn: 'பேசி எழுது',
+  voiceDictateListeningBtn: 'கேட்கிறது...',
+  voiceQuickExampleLabel: 'குரல் அறிவிப்பு',
+  homeStudentIdentityKicker: 'மாணவர் விபரம்',
 };
 
 const englishStrings: AppStrings = {
@@ -918,6 +944,19 @@ const englishStrings: AppStrings = {
   homeFilterTracksBtn: 'Filter Tracks',
   homeElectionLiveNotice: 'Student Union Election is open — tap to cast your vote',
   homeViewPhotoLabel: 'View Full Photo',
+  voiceAnnouncementLabel: 'Admin Voice Message (Optional)',
+  voiceRecordStartBtn: 'Record Voice',
+  voiceRecordStopBtn: 'Stop',
+  voiceUploadBtn: 'Upload Audio',
+  voiceRemoveBtn: 'Remove Voice',
+  voiceRecordingStatus: 'Recording...',
+  voiceSizeTooLargeError: 'Audio file must be under 320 KB (keep recordings under 90 seconds).',
+  voiceMicPermissionError: 'Microphone permission denied or unavailable on this browser.',
+  voicePlayerLabel: 'Admin Voice Message',
+  voiceDictateStartBtn: 'Voice Input',
+  voiceDictateListeningBtn: 'Listening...',
+  voiceQuickExampleLabel: 'Voice Notice',
+  homeStudentIdentityKicker: 'Student Profile',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

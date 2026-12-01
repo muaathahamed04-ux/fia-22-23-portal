@@ -169,6 +169,8 @@ export interface PinnedAlert {
   timestampLabel: string;
   createdAtMillis: number;
   imageDataUrl?: string;
+  audioDataUrl?: string;
+  audioDurationSec?: number;
 }
 
 export interface PollOption {

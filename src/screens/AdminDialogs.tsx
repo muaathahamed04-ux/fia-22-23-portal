@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Plus, Trash2, Upload } from 'lucide-react';
 import { SafeImage } from '../components/CommonComponents';
 import { Modal } from '../components/Modal';
+import { VoiceRecorderWidget } from '../components/VoiceAudioComponents';
 import { useFia } from '../store/FiaContext';
 import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 import {
@@ -41,6 +42,10 @@ export const AdminAlertDialog: React.FC<{
   const [msgTa, setMsgTa] = useState(initial?.messageTa ?? '');
   const [msgEn, setMsgEn] = useState(initial?.messageEn ?? '');
   const [imageDataUrl, setImageDataUrl] = useState(initial?.imageDataUrl ?? '');
+  const [audioDataUrl, setAudioDataUrl] = useState(initial?.audioDataUrl ?? '');
+  const [audioDurationSec, setAudioDurationSec] = useState<number>(
+    initial?.audioDurationSec ?? 0
+  );
   const [isUrgent, setIsUrgent] = useState(initial?.isUrgent ?? true);
 
   const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,14 +62,31 @@ export const AdminAlertDialog: React.FC<{
   };
 
   const handleSave = () => {
-    if (!titleTa.trim() && !titleEn.trim()) return;
+    const hasAudio = Boolean(audioDataUrl.trim());
+    const finalTitleTa =
+      titleTa.trim() || titleEn.trim() || (hasAudio ? 'அட்மின் குரல் அறிவிப்பு' : '');
+    const finalTitleEn =
+      titleEn.trim() || titleTa.trim() || (hasAudio ? 'Admin Voice Announcement' : '');
+    if (!finalTitleTa && !finalTitleEn) return;
+
+    const finalMsgTa =
+      msgTa.trim() ||
+      msgEn.trim() ||
+      (hasAudio ? 'கீழே உள்ள குரல் பதிவைக் கேளுங்கள்.' : finalTitleTa);
+    const finalMsgEn =
+      msgEn.trim() ||
+      msgTa.trim() ||
+      (hasAudio ? 'Listen to the voice announcement below.' : finalTitleEn);
+
     onSave({
       id: initial?.id,
-      titleTa: titleTa.trim() || titleEn.trim(),
-      titleEn: titleEn.trim() || titleTa.trim(),
-      messageTa: msgTa.trim() || msgEn.trim(),
-      messageEn: msgEn.trim() || msgTa.trim(),
+      titleTa: finalTitleTa,
+      titleEn: finalTitleEn,
+      messageTa: finalMsgTa,
+      messageEn: finalMsgEn,
       imageDataUrl: imageDataUrl.trim() || undefined,
+      audioDataUrl: audioDataUrl.trim() || undefined,
+      audioDurationSec: hasAudio ? audioDurationSec : undefined,
       isUrgent,
       timestampLabel: initial?.timestampLabel ?? 'Just now',
       createdAtMillis: initial?.createdAtMillis ?? Date.now(),
@@ -171,6 +193,17 @@ export const AdminAlertDialog: React.FC<{
             className={inputCls}
           />
         </div>
+      </div>
+      <div>
+        <label className={labelCls}>{strings.voiceAnnouncementLabel}</label>
+        <VoiceRecorderWidget
+          audioDataUrl={audioDataUrl}
+          audioDurationSec={audioDurationSec}
+          onChange={(nextUrl, nextSec) => {
+            setAudioDataUrl(nextUrl);
+            setAudioDurationSec(nextSec);
+          }}
+        />
       </div>
       <label className="flex items-center gap-2 text-xs font-semibold text-[#111827] cursor-pointer">
         <input

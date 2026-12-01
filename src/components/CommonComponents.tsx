@@ -11,6 +11,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import type { AppStrings } from '../i18n/appStrings';
+import { resolvePortalCrest } from '../utils/portalMedia';
 import { PWAInstallButton } from './PWAInstallButton';
 import {
   ACADEMIC_TRACKS,
@@ -44,7 +45,7 @@ export const SafeImage: React.FC<{
   if (failed) {
     return (
       <div
-        className={`flex items-center justify-center bg-gradient-to-br from-[#022C22] to-[#065F46] text-[#FDE68A] font-semibold ${className}`}
+        className={`flex items-center justify-center bg-gradient-to-br from-[#071929] to-[#123C59] text-[#FDE68A] font-semibold ${className}`}
         aria-label={alt}
       >
         <span className="text-xs tracking-wide">{fallbackText ?? 'FIA'}</span>
@@ -147,7 +148,7 @@ export const FiaTopHeader: React.FC<{
           className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-[#E9B44C] rounded-lg"
         >
           <SafeImage
-            src={portalSettings.logoDataUrl}
+            src={resolvePortalCrest(portalSettings.logoDataUrl)}
             alt={portalSettings.brandWordmark}
             fallbackText="FIA"
             className="h-9 w-9 shrink-0 rounded-full border-[1.5px] border-[#E9B44C] object-cover"

@@ -1,13 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Loader2,
+  Mic,
+  MicOff,
   Send,
   TerminalSquare,
   Upload,
   X,
 } from 'lucide-react';
 import { SafeImage } from './CommonComponents';
+import { VoiceAudioPlayer, VoiceRecorderWidget } from './VoiceAudioComponents';
 import { useFia } from '../store/FiaContext';
 import {
   ACADEMIC_TRACKS,
@@ -16,6 +19,30 @@ import {
 } from '../types/models';
 import { analyzeCommandForStaticHost } from '../utils/adminCommandParser';
 import { resizeImageFileToDataUrl } from '../utils/imageUtils';
+
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionResultLike {
+  isFinal: boolean;
+  0: SpeechRecognitionAlternativeLike;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<SpeechRecognitionResultLike>;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
 
 export type CommandTargetSection =
   | 'ANNOUNCEMENT'
@@ -133,17 +160,127 @@ export const AdminCommandBox: React.FC = () => {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [plan, setPlan] = useState<AdminCommandPlan | null>(null);
   const [attachmentDataUrl, setAttachmentDataUrl] = useState('');
+  const [voiceDataUrl, setVoiceDataUrl] = useState('');
+  const [voiceDurationSec, setVoiceDurationSec] = useState(0);
+  const [showVoicePanel, setShowVoicePanel] = useState(false);
+  const [isDictating, setIsDictating] = useState(false);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+
+  const speechSupported =
+    typeof window !== 'undefined' &&
+    Boolean(
+      (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
+        .SpeechRecognition ||
+        (window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown })
+          .webkitSpeechRecognition
+    );
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop();
+    };
+  }, []);
+
+  const handleToggleDictation = () => {
+    if (isDictating) {
+      recognitionRef.current?.stop();
+      setIsDictating(false);
+      return;
+    }
+
+    const win = window as unknown as {
+      SpeechRecognition?: new () => SpeechRecognitionLike;
+      webkitSpeechRecognition?: new () => SpeechRecognitionLike;
+    };
+    const SpeechCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
+    if (!SpeechCtor) {
+      setErrorMsg(strings.voiceMicPermissionError);
+      return;
+    }
+
+    try {
+      const recognition = new SpeechCtor();
+      recognition.lang = language === 'ta' ? 'ta-LK' : 'en-US';
+      recognition.continuous = true;
+      recognition.interimResults = true;
+
+      const baseText = commandInput.trim();
+      recognition.onresult = (event) => {
+        let spoken = '';
+        for (let i = 0; i < event.results.length; i += 1) {
+          spoken += `${event.results[i][0]?.transcript ?? ''} `;
+        }
+        const combined = baseText
+          ? `${baseText} ${spoken.trim()}`
+          : spoken.trim();
+        setCommandInput(combined);
+      };
+      recognition.onerror = () => {
+        setIsDictating(false);
+      };
+      recognition.onend = () => {
+        setIsDictating(false);
+      };
+
+      recognitionRef.current = recognition;
+      setErrorMsg(null);
+      setIsDictating(true);
+      recognition.start();
+    } catch {
+      setIsDictating(false);
+      setErrorMsg(strings.voiceMicPermissionError);
+    }
+  };
 
   const handleAnalyze = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     const trimmed = commandInput.trim();
-    if (trimmed.length < 3 || isAnalyzing) return;
+    const hasVoice = Boolean(voiceDataUrl.trim());
+    if ((trimmed.length < 3 && !hasVoice) || isAnalyzing) return;
+
+    if (isDictating) {
+      recognitionRef.current?.stop();
+      setIsDictating(false);
+    }
 
     setIsAnalyzing(true);
     setErrorMsg(null);
     setPlan(null);
 
     try {
+      if (trimmed.length < 3 && hasVoice) {
+        setPlan({
+          targetSection: 'ANNOUNCEMENT',
+          targetLabelEn: 'Pinned Announcements (Home)',
+          targetLabelTa: 'முக்கிய அறிவிப்புகள் (முகப்பு)',
+          actionSummaryEn:
+            'Publish an Admin voice announcement directly in the Home Pink Alert & Urgent Updates banner.',
+          actionSummaryTa:
+            'முகப்பு Pink Alert & Urgent Updates பகுதியில் அட்மின் குரல் அறிவிப்பாகப் பதிவிடப்படும்.',
+          reasoningEn:
+            'Voice recording attached without text instructions — ready to publish as a voice notice.',
+          reasoningTa:
+            'குரல் பதிவு இணைக்கப்பட்டுள்ளதால் நேரடி குரல் அறிவிப்பாகத் தயாரிக்கப்பட்டுள்ளது.',
+          titleEn: 'Admin Voice Announcement',
+          titleTa: 'அட்மின் குரல் அறிவிப்பு',
+          bodyEn: 'Listen to the important voice message from Admin below.',
+          bodyTa: 'அட்மின் வெளியிட்ட முக்கிய குரல் செய்தியைக் கீழே கேளுங்கள்.',
+          isUrgent: true,
+          trackId: 'IS_GENERAL',
+          subjectCode: '',
+          subjectName: '',
+          startTime: '',
+          endTime: '',
+          lecturer: '',
+          hallOrZoom: '',
+          noteType: 'PDF',
+          amountLkr: 0,
+          category: 'Batch Fund',
+          pollOptions: [],
+        });
+        return;
+      }
+
       const apiBase = import.meta.env.VITE_AI_API_URL?.trim();
       const endpoint = apiBase
         ? `${apiBase.replace(/\/$/, '')}/api/admin-command`
@@ -246,6 +383,8 @@ export const AdminCommandBox: React.FC = () => {
           messageEn: plan.bodyEn || plan.bodyTa || '',
           messageTa: plan.bodyTa || plan.bodyEn || '',
           imageDataUrl: attachmentDataUrl.trim() || undefined,
+          audioDataUrl: voiceDataUrl.trim() || undefined,
+          audioDurationSec: voiceDataUrl.trim() ? voiceDurationSec : undefined,
           isUrgent: plan.isUrgent,
           timestampLabel: 'Just now',
           createdAtMillis: Date.now(),
@@ -357,6 +496,9 @@ export const AdminCommandBox: React.FC = () => {
     setPlan(null);
     setCommandInput('');
     setAttachmentDataUrl('');
+    setVoiceDataUrl('');
+    setVoiceDurationSec(0);
+    setShowVoicePanel(false);
     showFeedback(strings.commandApprovedToast);
   };
 
@@ -414,6 +556,44 @@ export const AdminCommandBox: React.FC = () => {
 
         <div className="flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap items-center gap-2">
+            {speechSupported && (
+              <button
+                type="button"
+                onClick={handleToggleDictation}
+                data-testid="admin_command_dictate_btn"
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                  isDictating
+                    ? 'border-[#BE123C] bg-[#BE123C] text-white'
+                    : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#0B253A] hover:bg-[#F3F1EC]'
+                }`}
+              >
+                {isDictating ? (
+                  <MicOff className="h-3.5 w-3.5" />
+                ) : (
+                  <Mic className="h-3.5 w-3.5 text-[#BE123C]" />
+                )}
+                <span>
+                  {isDictating
+                    ? strings.voiceDictateListeningBtn
+                    : strings.voiceDictateStartBtn}
+                </span>
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setShowVoicePanel((prev) => !prev)}
+              data-testid="admin_command_voice_toggle_btn"
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold transition-colors ${
+                showVoicePanel || voiceDataUrl
+                  ? 'border-[#BE123C]/40 bg-[#FFF1F2] text-[#BE123C]'
+                  : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#F3F1EC]'
+              }`}
+            >
+              <Mic className="h-3.5 w-3.5 text-[#BE123C]" />
+              <span>{strings.voiceRecordStartBtn}</span>
+            </button>
+
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] px-3 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC] transition-colors">
               <Upload className="h-3.5 w-3.5 text-[#064E3B]" />
               <span>{strings.commandPhotoOptionalLabel}</span>
@@ -438,7 +618,10 @@ export const AdminCommandBox: React.FC = () => {
 
           <button
             type="submit"
-            disabled={isAnalyzing || commandInput.trim().length < 3}
+            disabled={
+              isAnalyzing ||
+              (commandInput.trim().length < 3 && !voiceDataUrl.trim())
+            }
             data-testid="admin_command_analyze_btn"
             className="inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#047857] disabled:opacity-50 transition-colors whitespace-nowrap shrink-0"
           >
@@ -455,6 +638,22 @@ export const AdminCommandBox: React.FC = () => {
           </button>
         </div>
       </form>
+
+      {(showVoicePanel || voiceDataUrl) && (
+        <div className="space-y-1.5">
+          <div className="text-xs font-semibold text-[#0B253A]">
+            {strings.voiceAnnouncementLabel}
+          </div>
+          <VoiceRecorderWidget
+            audioDataUrl={voiceDataUrl}
+            audioDurationSec={voiceDurationSec}
+            onChange={(nextUrl, nextSec) => {
+              setVoiceDataUrl(nextUrl);
+              setVoiceDurationSec(nextSec);
+            }}
+          />
+        </div>
+      )}
 
       {attachmentDataUrl && (
         <div className="rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-2">
@@ -756,6 +955,14 @@ export const AdminCommandBox: React.FC = () => {
               )}
             </div>
           </div>
+
+          {plan.targetSection === 'ANNOUNCEMENT' && voiceDataUrl && (
+            <VoiceAudioPlayer
+              src={voiceDataUrl}
+              durationSec={voiceDurationSec}
+              variant="admin"
+            />
+          )}
 
           <div className="flex flex-wrap items-center justify-end gap-2.5 pt-1">
             <button

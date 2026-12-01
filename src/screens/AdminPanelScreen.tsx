@@ -20,6 +20,7 @@ import { SafeImage } from '../components/CommonComponents';
 import { PRIMARY_ADMIN_EMAIL } from '../data/seedData';
 import { useFia } from '../store/FiaContext';
 import { resizeImageFileToDataUrl } from '../utils/imageUtils';
+import { resolveHeroBackdrop, resolvePortalCrest } from '../utils/portalMedia';
 import {
   DEFAULT_PORTAL_SETTINGS,
   type PortalSettings,
@@ -208,7 +209,7 @@ export const AdminPanelScreen: React.FC = () => {
               <ArrowLeft className="h-5 w-5" />
             </button>
             <SafeImage
-              src={portalSettings.logoDataUrl}
+              src={resolvePortalCrest(portalSettings.logoDataUrl)}
               alt={portalSettings.brandWordmark}
               className="h-8 w-8 shrink-0 rounded-full border border-[#F59E0B] object-cover"
             />
@@ -406,7 +407,13 @@ export const AdminPanelScreen: React.FC = () => {
                       subtitle={
                         language === 'ta' ? alert.messageTa : alert.messageEn
                       }
-                      badge={alert.isUrgent ? strings.urgentTag : strings.noticeTag}
+                      badge={
+                        alert.audioDataUrl
+                          ? `${alert.isUrgent ? strings.urgentTag : strings.noticeTag} · Voice`
+                          : alert.isUrgent
+                            ? strings.urgentTag
+                            : strings.noticeTag
+                      }
                       onEdit={() => {
                         setEditingAlert(alert);
                         setShowAlertDialog(true);
@@ -1375,7 +1382,7 @@ const AdminBrandingTab: React.FC<{
 
           <div className="flex items-center gap-4">
             <SafeImage
-              src={draft.logoDataUrl}
+              src={resolvePortalCrest(draft.logoDataUrl)}
               alt="Portal Logo Preview"
               className="h-20 w-20 shrink-0 rounded-full border-2 border-[#F59E0B] object-cover"
             />
@@ -1425,7 +1432,7 @@ const AdminBrandingTab: React.FC<{
           </div>
 
           <SafeImage
-            src={draft.heroImageDataUrl}
+            src={resolveHeroBackdrop(draft.heroImageDataUrl)}
             alt="Hero Banner Preview"
             className="h-28 w-full rounded-xl border border-[#E5E0D5] object-cover"
           />

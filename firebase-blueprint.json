@@ -135,7 +135,9 @@
         "isUrgent": { "type": "boolean" },
         "timestampLabel": { "type": "string", "minLength": 1, "maxLength": 60 },
         "createdAtMillis": { "type": "integer" },
-        "imageDataUrl": { "type": "string", "maxLength": 450000 }
+        "imageDataUrl": { "type": "string", "maxLength": 450000 },
+        "audioDataUrl": { "type": "string", "maxLength": 450000 },
+        "audioDurationSec": { "type": "integer" }
       },
       "required": [
         "id",

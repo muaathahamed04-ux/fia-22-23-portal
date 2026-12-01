@@ -15,6 +15,7 @@ import {
 import { LanguageTogglePill, SafeImage } from '../components/CommonComponents';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFia } from '../store/FiaContext';
+import { resolveHeroBackdrop, resolvePortalCrest } from '../utils/portalMedia';
 import {
   ACADEMIC_TRACKS,
   type AcademicTrackId,
@@ -137,19 +138,19 @@ export const StudentLoginScreen: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col">
-      {/* Luxury Emerald Hero Banner */}
-      <div className="relative h-60 w-full overflow-hidden">
+    <div className="min-h-screen bg-[#F7F6F2] flex flex-col">
+      {/* Royal Sapphire Architectural Hero Banner */}
+      <div className="relative h-64 w-full overflow-hidden bg-[#061524]">
         <SafeImage
-          src={portalSettings.heroImageDataUrl}
+          src={resolveHeroBackdrop(portalSettings.heroImageDataUrl)}
           alt={
             language === 'ta'
               ? portalSettings.universityNameTa
               : portalSettings.universityNameEn
           }
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover opacity-80"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-[#022C22]/90 via-[#064E3B]/88 to-[#022C22]/96">
+        <div className="absolute inset-0 bg-gradient-to-b from-[#061524]/88 via-[#092035]/78 to-[#061524]/95">
           <div className="mx-auto flex h-full max-w-4xl flex-col justify-between px-4 py-4 sm:px-6">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2">
@@ -164,7 +165,7 @@ export const StudentLoginScreen: React.FC = () => {
                   type="button"
                   onClick={() => openSecondary('ADMIN_PANEL')}
                   data-testid="login_admin_btn"
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#064E3B] px-3.5 py-2 text-xs font-semibold text-[#FDE68A] border border-[#F59E0B]/40 hover:bg-[#065F46] transition-colors whitespace-nowrap shrink-0"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#123C59] px-3.5 py-2 text-xs font-semibold text-[#FDE68A] border border-[#E9B44C]/45 hover:bg-[#164E63] transition-colors whitespace-nowrap shrink-0"
                 >
                   <ShieldCheck className="h-4 w-4" />
                   <span>{strings.adminShort}</span>
@@ -172,27 +173,27 @@ export const StudentLoginScreen: React.FC = () => {
               )}
             </div>
 
-            <div className="flex items-center gap-3.5">
+            <div className="flex items-center gap-4">
               <SafeImage
-                src={portalSettings.logoDataUrl}
+                src={resolvePortalCrest(portalSettings.logoDataUrl)}
                 alt={portalSettings.brandWordmark}
-                className="h-14 w-14 shrink-0 rounded-full border-2 border-[#F59E0B] object-cover"
+                className="h-14 w-14 sm:h-16 sm:w-16 shrink-0 rounded-full ring-2 ring-[#E9B44C]/85 ring-offset-2 ring-offset-[#071929] object-cover shadow-lg"
               />
-              <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-[#FDE68A]">
+              <div className="min-w-0 space-y-0.5">
+                <p className="truncate text-xs font-semibold text-[#F6D78E]">
                   {language === 'ta'
                     ? portalSettings.universityNameTa
                     : portalSettings.universityNameEn}
                 </p>
                 <h1
-                  className="text-lg sm:text-xl font-bold text-white leading-snug"
+                  className="text-lg sm:text-2xl font-bold text-white leading-snug"
                   style={{ fontFamily: 'var(--font-display)' }}
                 >
                   {language === 'ta'
                     ? portalSettings.facultyNameTa
                     : portalSettings.facultyNameEn}
                 </h1>
-                <p className="font-mono text-[11px] text-[#D1FAE5]">
+                <p className="font-mono text-[11px] text-[#FDE68A]/90">
                   {language === 'ta'
                     ? portalSettings.batchBadgeTa
                     : portalSettings.batchBadgeEn}
