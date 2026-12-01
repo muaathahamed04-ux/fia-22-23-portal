@@ -323,6 +323,15 @@ export interface AppStrings {
   voiceDictateListeningBtn: string;
   voiceQuickExampleLabel: string;
   homeStudentIdentityKicker: string;
+  profilePhotoModalTitle: string;
+  profilePhotoHint: string;
+  uploadProfilePhotoBtn: string;
+  changeProfilePhotoBtn: string;
+  removeProfilePhotoBtn: string;
+  optionalProfilePhotoLabel: string;
+  profilePhotoSavedToast: string;
+  profilePhotoRemovedToast: string;
+  profilePhotoErrorToast: string;
 }
 
 const tamilStrings: AppStrings = {
@@ -640,6 +649,15 @@ const tamilStrings: AppStrings = {
   voiceDictateListeningBtn: 'கேட்கிறது...',
   voiceQuickExampleLabel: 'குரல் அறிவிப்பு',
   homeStudentIdentityKicker: 'மாணவர் விபரம்',
+  profilePhotoModalTitle: 'மாணவர் சுயவிவரப் படம் (Profile Picture)',
+  profilePhotoHint: 'உங்கள் விருப்பப்படி புகைப்படம் சேர்க்கலாம், மாற்றலாம் அல்லது நீக்கலாம்.',
+  uploadProfilePhotoBtn: 'புகைப்படம் சேர்',
+  changeProfilePhotoBtn: 'புகைப்படம் மாற்று',
+  removeProfilePhotoBtn: 'புகைப்படம் நீக்கு',
+  optionalProfilePhotoLabel: 'சுயவிவரப் படம் (விருப்பமானால்)',
+  profilePhotoSavedToast: 'உங்கள் சுயவிவரப் படம் சேமிக்கப்பட்டது!',
+  profilePhotoRemovedToast: 'சுயவிவரப் படம் நீக்கப்பட்டது.',
+  profilePhotoErrorToast: 'புகைப்படத்தைச் சேமிக்க முடியவில்லை. சிறிய படத்தைத் தேர்ந்தெடுத்து மீண்டும் முயற்சிக்கவும்.',
 };
 
 const englishStrings: AppStrings = {
@@ -957,6 +975,15 @@ const englishStrings: AppStrings = {
   voiceDictateListeningBtn: 'Listening...',
   voiceQuickExampleLabel: 'Voice Notice',
   homeStudentIdentityKicker: 'Student Profile',
+  profilePhotoModalTitle: 'Student Profile Picture',
+  profilePhotoHint: 'Optionally upload, change, or remove your profile picture anytime.',
+  uploadProfilePhotoBtn: 'Upload Photo',
+  changeProfilePhotoBtn: 'Change Photo',
+  removeProfilePhotoBtn: 'Remove Photo',
+  optionalProfilePhotoLabel: 'Profile Picture (Optional)',
+  profilePhotoSavedToast: 'Your profile picture has been saved!',
+  profilePhotoRemovedToast: 'Profile picture removed.',
+  profilePhotoErrorToast: 'Could not save profile picture. Please try a smaller image.',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {

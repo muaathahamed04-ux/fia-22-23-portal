@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { BadgeCheck, Lightbulb } from 'lucide-react';
-import { TrackBadge } from '../components/CommonComponents';
+import { SafeImage, TrackBadge } from '../components/CommonComponents';
 import { useFia } from '../store/FiaContext';
 import {
   type AcademicTrackId,
@@ -23,6 +23,7 @@ export const LeadsHubScreen: React.FC = () => {
     selectedDegreeType,
     selectedTrackId,
     leads,
+    directory,
     trackUpdates,
     selectTrack,
   } = useFia();
@@ -194,14 +195,26 @@ export const LeadsHubScreen: React.FC = () => {
           {trackLeads.map((lead) => {
             const initials =
               lead.name.split('.').pop()?.trim().slice(0, 2).toUpperCase() || 'LD';
+            const studentProfile = directory.find(
+              (d) => d.regNo.toUpperCase() === lead.regNo.toUpperCase()
+            );
             return (
               <div
                 key={lead.id}
                 className="flex items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-4 shadow-xs"
               >
-                <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#FDE68A]">
-                  {initials}
-                </div>
+                {studentProfile?.photoDataUrl?.trim() ? (
+                  <SafeImage
+                    src={studentProfile.photoDataUrl}
+                    alt={lead.name}
+                    fallbackText={initials}
+                    className="h-11 w-11 shrink-0 rounded-full object-cover ring-2 ring-[#E9B44C]/70"
+                  />
+                ) : (
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#064E3B] text-sm font-bold text-[#FDE68A]">
+                    {initials}
+                  </div>
+                )}
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <div className="flex items-center gap-1.5">
                     <span className="truncate text-sm font-bold text-[#111827]">

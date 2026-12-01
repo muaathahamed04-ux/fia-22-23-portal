@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calculator,
   CalendarOff,
+  Camera,
   CheckCircle2,
   ChevronDown,
   Clock,
@@ -16,6 +17,7 @@ import {
   Plus,
   SlidersHorizontal,
   Trash2,
+  Upload,
   User,
   Users,
   Video,
@@ -31,6 +33,7 @@ import {
 import { Modal } from '../components/Modal';
 import { VoiceAudioPlayer } from '../components/VoiceAudioComponents';
 import { useFia } from '../store/FiaContext';
+import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 import { resolveHeroBackdrop, resolvePortalCrest } from '../utils/portalMedia';
 import {
   type AcademicTrackId,
@@ -68,6 +71,8 @@ export const HomeScreen: React.FC = () => {
     saveTimetableSlot,
     deleteTimetableSlot,
     castPollVote,
+    updateMyProfilePhoto,
+    showFeedback,
     selectTab,
     openSecondary,
   } = useFia();
@@ -76,10 +81,38 @@ export const HomeScreen: React.FC = () => {
   const [showTrackFilter, setShowTrackFilter] = useState(false);
   const [showSlotDialog, setShowSlotDialog] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimetableEntry | null>(null);
+  const [showProfilePhotoModal, setShowProfilePhotoModal] = useState(false);
+  const [isUpdatingProfilePhoto, setIsUpdatingProfilePhoto] = useState(false);
   const [lightboxImage, setLightboxImage] = useState<{
     src: string;
     title: string;
   } | null>(null);
+
+  const handleProfilePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsUpdatingProfilePhoto(true);
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 400);
+      const ok = await updateMyProfilePhoto(dataUrl);
+      if (ok) setShowProfilePhotoModal(false);
+    } catch {
+      showFeedback(strings.profilePhotoErrorToast);
+    } finally {
+      setIsUpdatingProfilePhoto(false);
+      e.target.value = '';
+    }
+  };
+
+  const handleProfilePhotoRemove = async () => {
+    setIsUpdatingProfilePhoto(true);
+    try {
+      const ok = await updateMyProfilePhoto('');
+      if (ok) setShowProfilePhotoModal(false);
+    } finally {
+      setIsUpdatingProfilePhoto(false);
+    }
+  };
 
   const officialClasses = useMemo(() => {
     return officialTimetable.filter((entry) => {
@@ -209,9 +242,35 @@ export const HomeScreen: React.FC = () => {
               </div>
 
               <div className="flex items-center gap-3.5 min-w-0">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FDE68A] via-[#E9B44C] to-[#C88A1E] text-sm font-extrabold tracking-wide text-[#071929] shadow-sm">
-                  {studentInitials}
-                </div>
+                {currentStudent ? (
+                  <button
+                    type="button"
+                    onClick={() => setShowProfilePhotoModal(true)}
+                    data-testid="student_profile_photo_btn"
+                    aria-label={strings.profilePhotoModalTitle}
+                    className="group relative flex h-13 w-13 shrink-0 items-center justify-center rounded-2xl focus-visible:outline-2 focus-visible:outline-[#FDE68A]"
+                  >
+                    {currentStudent.photoDataUrl?.trim() ? (
+                      <SafeImage
+                        src={currentStudent.photoDataUrl}
+                        alt={currentStudent.name}
+                        fallbackText={studentInitials}
+                        className="h-13 w-13 rounded-2xl object-cover ring-2 ring-[#E9B44C]/85 shadow-sm transition-transform group-hover:scale-[1.03]"
+                      />
+                    ) : (
+                      <div className="flex h-13 w-13 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FDE68A] via-[#E9B44C] to-[#C88A1E] text-sm font-extrabold tracking-wide text-[#071929] shadow-sm transition-transform group-hover:scale-[1.03]">
+                        {studentInitials}
+                      </div>
+                    )}
+                    <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full border border-[#E9B44C]/85 bg-[#071929] text-[#FDE68A] shadow-xs">
+                      <Camera className="h-2.5 w-2.5" />
+                    </span>
+                  </button>
+                ) : (
+                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[#FDE68A] via-[#E9B44C] to-[#C88A1E] text-sm font-extrabold tracking-wide text-[#071929] shadow-sm">
+                    {studentInitials}
+                  </div>
+                )}
                 <div className="min-w-0 space-y-0.5">
                   <div className="truncate text-base sm:text-lg font-bold text-white leading-snug">
                     {currentStudent ? currentStudent.name : portalSettings.brandWordmark}
@@ -860,6 +919,88 @@ export const HomeScreen: React.FC = () => {
             setShowSlotDialog(false);
           }}
         />
+      )}
+
+      {showProfilePhotoModal && currentStudent && (
+        <Modal
+          title={strings.profilePhotoModalTitle}
+          onClose={() => {
+            if (!isUpdatingProfilePhoto) setShowProfilePhotoModal(false);
+          }}
+          footer={
+            <button
+              type="button"
+              disabled={isUpdatingProfilePhoto}
+              onClick={() => setShowProfilePhotoModal(false)}
+              className="rounded-xl bg-[#0B253A] px-5 py-2 text-xs font-bold text-white hover:bg-[#123C59] disabled:opacity-60"
+            >
+              {strings.closeLabel}
+            </button>
+          }
+        >
+          <div className="flex flex-col items-center gap-4 py-2 text-center">
+            {currentStudent.photoDataUrl?.trim() ? (
+              <SafeImage
+                src={currentStudent.photoDataUrl}
+                alt={currentStudent.name}
+                fallbackText={studentInitials}
+                className="h-28 w-28 rounded-3xl object-cover ring-2 ring-[#E9B44C]/85 shadow-md"
+              />
+            ) : (
+              <div className="flex h-28 w-28 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FDE68A] via-[#E9B44C] to-[#C88A1E] text-2xl font-extrabold text-[#071929] shadow-md">
+                {studentInitials}
+              </div>
+            )}
+
+            <div className="space-y-0.5">
+              <div className="text-base font-bold text-[#111827]">
+                {currentStudent.name}
+              </div>
+              <div className="font-mono text-xs font-semibold text-[#0E7490] tabular-nums">
+                {currentStudent.regNo}
+              </div>
+              <p className="pt-1 text-xs text-[#6B7280] max-w-xs">
+                {strings.profilePhotoHint}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <label
+                className={`inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl bg-[#0B253A] px-4 py-2.5 text-xs font-bold text-[#FDE68A] hover:bg-[#123C59] transition-colors ${
+                  isUpdatingProfilePhoto ? 'pointer-events-none opacity-60' : ''
+                }`}
+              >
+                <Upload className="h-4 w-4" />
+                <span>
+                  {currentStudent.photoDataUrl?.trim()
+                    ? strings.changeProfilePhotoBtn
+                    : strings.uploadProfilePhotoBtn}
+                </span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  disabled={isUpdatingProfilePhoto}
+                  onChange={handleProfilePhotoUpload}
+                  data-testid="profile_photo_file_input"
+                  className="hidden"
+                />
+              </label>
+
+              {currentStudent.photoDataUrl?.trim() && (
+                <button
+                  type="button"
+                  disabled={isUpdatingProfilePhoto}
+                  onClick={handleProfilePhotoRemove}
+                  data-testid="remove_profile_photo_btn"
+                  className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-4 py-2.5 text-xs font-bold text-[#9F1239] hover:bg-[#FFE4E6] disabled:opacity-60 transition-colors"
+                >
+                  <Trash2 className="h-4 w-4" />
+                  <span>{strings.removeProfilePhotoBtn}</span>
+                </button>
+              )}
+            </div>
+          </div>
+        </Modal>
       )}
 
       {lightboxImage && (

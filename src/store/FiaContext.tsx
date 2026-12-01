@@ -250,8 +250,10 @@ export interface FiaContextValue {
     hometown: string,
     phone: string,
     pin: string,
-    email?: string
+    email?: string,
+    photoDataUrl?: string
   ) => Promise<StudentLoginResult>;
+  updateMyProfilePhoto: (photoDataUrl: string) => Promise<boolean>;
   logoutStudent: () => void;
   selectTab: (tab: MainTab) => void;
   openSecondary: (dest: SecondaryDestination) => void;
@@ -838,6 +840,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 pinCode: string;
                 status: 'PENDING' | 'REJECTED';
                 applicantUid?: string;
+                photoDataUrl?: string;
                 requestedAt?: { toMillis?: () => number } | null;
               };
               return {
@@ -850,6 +853,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
                 pinCode: raw.pinCode,
                 status: raw.status,
                 applicantUid: raw.applicantUid,
+                photoDataUrl: raw.photoDataUrl,
                 requestedAtMillis: raw.requestedAt?.toMillis?.() ?? Date.now(),
               } satisfies EnrollmentRequest;
             })
@@ -1041,10 +1045,15 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         phone: '',
         pinCode: '',
         ownerUid: pub.ownerUid,
+        photoDataUrl: pub.photoDataUrl,
       });
     }
     for (const priv of data.studentProfiles) {
-      map.set(priv.regNo.toUpperCase(), priv);
+      const existing = map.get(priv.regNo.toUpperCase());
+      map.set(priv.regNo.toUpperCase(), {
+        ...priv,
+        photoDataUrl: priv.photoDataUrl ?? existing?.photoDataUrl,
+      });
     }
     return Array.from(map.values()).sort((a, b) => a.regNo.localeCompare(b.regNo));
   }, [data.studentsPublic, data.studentProfiles]);
@@ -1063,10 +1072,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const currentStudent = useMemo(() => {
     if (!loggedInRegNo) return null;
     return (
-      data.studentProfiles.find(
+      directory.find(
         (s) => s.regNo.toUpperCase() === loggedInRegNo.toUpperCase()
       ) ??
-      directory.find(
+      data.studentProfiles.find(
         (s) => s.regNo.toUpperCase() === loggedInRegNo.toUpperCase()
       ) ??
       null
@@ -1334,7 +1343,8 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       hometown: string,
       phone: string,
       pin: string,
-      email?: string
+      email?: string,
+      photoDataUrl?: string
     ): Promise<StudentLoginResult> => {
       if (!authUser || !authUser.emailVerified) {
         return { status: 'AUTH_REQUIRED' };
@@ -1358,6 +1368,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }
 
       const cleanEmail = clip((email || googleEmail || '').toLowerCase(), 200);
+      const trimmedPhoto = photoDataUrl?.trim() ?? '';
+      const cleanPhoto = trimmedPhoto.startsWith('data:image/')
+        ? trimmedPhoto.slice(0, 440000)
+        : '';
       const docKey = regToDocId(cleanReg);
 
       try {
@@ -1368,6 +1382,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           hometown: cleanCity,
           phone: cleanPhone,
           ...(cleanEmail ? { email: cleanEmail } : {}),
+          ...(cleanPhoto ? { photoDataUrl: cleanPhoto } : {}),
           pinCode: cleanPin,
           status: 'PENDING',
           applicantUid: authUser.uid,
@@ -1380,6 +1395,46 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return { status: 'ENROLLMENT_SUBMITTED', regNo: cleanReg };
     },
     [authUser, googleEmail, data.studentsPublic]
+  );
+
+  const updateMyProfilePhoto = useCallback(
+    async (photoDataUrl: string): Promise<boolean> => {
+      if (!authUser || !authUser.emailVerified || !loggedInRegNo) {
+        setFeedbackMessage(strings.profilePhotoErrorToast);
+        return false;
+      }
+      const trimmed = photoDataUrl.trim();
+      const cleanPhoto = trimmed.startsWith('data:image/')
+        ? trimmed.slice(0, 440000)
+        : '';
+      const docKey = regToDocId(loggedInRegNo.trim().toUpperCase());
+
+      try {
+        const batch = writeBatch(db);
+        batch.update(doc(db, 'studentsPublic', docKey), {
+          photoDataUrl: cleanPhoto,
+        });
+        batch.update(doc(db, 'studentProfiles', docKey), {
+          photoDataUrl: cleanPhoto,
+        });
+        await batch.commit();
+        setFeedbackMessage(
+          cleanPhoto ? strings.profilePhotoSavedToast : strings.profilePhotoRemovedToast
+        );
+        return true;
+      } catch (err) {
+        handleFirestoreError(err, OperationType.UPDATE, `studentProfiles/${docKey}`);
+        setFeedbackMessage(strings.profilePhotoErrorToast);
+        return false;
+      }
+    },
+    [
+      authUser,
+      loggedInRegNo,
+      strings.profilePhotoErrorToast,
+      strings.profilePhotoRemovedToast,
+      strings.profilePhotoSavedToast,
+    ]
   );
 
   const logoutStudent = useCallback(() => {
@@ -2053,6 +2108,8 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!REG_NO_REGEX.test(cleanReg)) return;
     const docKey = regToDocId(cleanReg);
     const cleanEmail = student.email?.trim().toLowerCase();
+    const hasPhotoField = student.photoDataUrl !== undefined;
+    const cleanPhoto = student.photoDataUrl?.trim().slice(0, 440000) ?? '';
 
     const batch = writeBatch(db);
     batch.set(doc(db, 'studentsPublic', docKey), {
@@ -2063,6 +2120,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       roleBadgeTa: clip(student.roleBadgeTa || 'மாணவர்', 80),
       roleBadgeEn: clip(student.roleBadgeEn || 'Student', 80),
       ...(student.ownerUid ? { ownerUid: student.ownerUid } : {}),
+      ...(hasPhotoField ? { photoDataUrl: cleanPhoto } : {}),
     });
     batch.set(doc(db, 'studentProfiles', docKey), {
       regNo: cleanReg,
@@ -2075,6 +2133,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       roleBadgeEn: clip(student.roleBadgeEn || 'Student', 80),
       pinCode: clip(student.pinCode || '1234', 20),
       ...(student.ownerUid ? { ownerUid: student.ownerUid } : {}),
+      ...(hasPhotoField ? { photoDataUrl: cleanPhoto } : {}),
     });
 
     void batch.commit().catch((err) =>
@@ -2106,6 +2165,10 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         cleanEmail && data.adminEmails.includes(cleanEmail)
       );
       const ownerProps = req.applicantUid ? { ownerUid: req.applicantUid } : {};
+      const cleanPhoto = req.photoDataUrl?.trim().startsWith('data:image/')
+        ? req.photoDataUrl.trim().slice(0, 440000)
+        : '';
+      const photoProps = cleanPhoto ? { photoDataUrl: cleanPhoto } : {};
 
       const batch = writeBatch(db);
 
@@ -2117,6 +2180,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         roleBadgeTa: isAuthorizedAdmin ? 'நிர்வாகி (Admin)' : 'மாணவர்',
         roleBadgeEn: isAuthorizedAdmin ? 'Admin' : 'Student',
         ...ownerProps,
+        ...photoProps,
       });
 
       batch.set(doc(db, 'studentProfiles', docKey), {
@@ -2130,6 +2194,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         roleBadgeEn: isAuthorizedAdmin ? 'Admin' : 'Student',
         pinCode: clip(req.pinCode, 20),
         ...ownerProps,
+        ...photoProps,
       });
 
       const hasDue = data.studentDues.some((d) => d.regNo.toUpperCase() === cleanReg);
@@ -2294,6 +2359,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     signOutGoogle,
     loginStudent,
     registerStudent,
+    updateMyProfilePhoto,
     logoutStudent,
     selectTab,
     openSecondary,

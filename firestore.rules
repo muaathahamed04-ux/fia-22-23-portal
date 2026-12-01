@@ -143,7 +143,8 @@ service cloud.firestore {
         'pinCode',
         'status',
         'applicantUid',
-        'requestedAt'
+        'requestedAt',
+        'photoDataUrl'
       ]) &&
       isValidRegNo(data.regNo) &&
       data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
@@ -154,19 +155,21 @@ service cloud.firestore {
       data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 20 &&
       data.status in ['PENDING', 'REJECTED'] &&
       data.applicantUid is string && data.applicantUid.size() >= 1 && data.applicantUid.size() <= 128 &&
-      data.requestedAt is timestamp;
+      data.requestedAt is timestamp &&
+      (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 450000));
     }
 
     function isValidStudentPublic(data) {
       return data.keys().hasAll(['regNo', 'name', 'trackId', 'hometown', 'roleBadgeTa', 'roleBadgeEn']) &&
-        data.keys().hasOnly(['regNo', 'name', 'trackId', 'hometown', 'roleBadgeTa', 'roleBadgeEn', 'ownerUid']) &&
+        data.keys().hasOnly(['regNo', 'name', 'trackId', 'hometown', 'roleBadgeTa', 'roleBadgeEn', 'ownerUid', 'photoDataUrl']) &&
         isValidRegNo(data.regNo) &&
         data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
         data.trackId is string && data.trackId.size() >= 2 && data.trackId.size() <= 30 &&
         data.hometown is string && data.hometown.size() >= 1 && data.hometown.size() <= 80 &&
         data.roleBadgeTa is string && data.roleBadgeTa.size() >= 1 && data.roleBadgeTa.size() <= 80 &&
         data.roleBadgeEn is string && data.roleBadgeEn.size() >= 1 && data.roleBadgeEn.size() <= 80 &&
-        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
+        (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+        (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 450000));
     }
 
     function isValidStudentProfile(data) {
@@ -189,7 +192,8 @@ service cloud.firestore {
         'roleBadgeTa',
         'roleBadgeEn',
         'pinCode',
-        'ownerUid'
+        'ownerUid',
+        'photoDataUrl'
       ]) &&
       isValidRegNo(data.regNo) &&
       data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
@@ -200,7 +204,8 @@ service cloud.firestore {
       data.roleBadgeTa is string && data.roleBadgeTa.size() >= 1 && data.roleBadgeTa.size() <= 80 &&
       data.roleBadgeEn is string && data.roleBadgeEn.size() >= 1 && data.roleBadgeEn.size() <= 80 &&
       data.pinCode is string && data.pinCode.size() >= 4 && data.pinCode.size() <= 20 &&
-      (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128));
+      (!('ownerUid' in data) || (data.ownerUid is string && data.ownerUid.size() <= 128)) &&
+      (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 450000));
     }
 
     function isValidAlert(data) {
@@ -687,7 +692,7 @@ service cloud.firestore {
           (
             isAdmin() &&
             incoming().requestedAt == existing().requestedAt &&
-            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'name', 'trackId', 'hometown', 'phone', 'email', 'pinCode'])
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'name', 'trackId', 'hometown', 'phone', 'email', 'pinCode', 'photoDataUrl'])
           ) ||
           (
             isVerifiedUser() &&
@@ -704,7 +709,25 @@ service cloud.firestore {
       allow get: if isVerifiedUser() && isValidId(regKey);
       allow list: if isVerifiedUser();
       allow create: if isAdmin() && isValidId(regKey) && isValidStudentPublic(incoming());
-      allow update: if isAdmin() && isValidId(regKey) && isValidStudentPublic(incoming()) && incoming().regNo == existing().regNo;
+      allow update: if isValidId(regKey) && isValidStudentPublic(incoming()) && incoming().regNo == existing().regNo && (
+        isAdmin() ||
+        (
+          isVerifiedUser() &&
+          (
+            ('ownerUid' in existing() && existing().ownerUid == request.auth.uid) ||
+            (
+              exists(/databases/$(database)/documents/studentProfiles/$(regKey)) &&
+              (
+                ('ownerUid' in get(/databases/$(database)/documents/studentProfiles/$(regKey)).data &&
+                  get(/databases/$(database)/documents/studentProfiles/$(regKey)).data.ownerUid == request.auth.uid) ||
+                ('email' in get(/databases/$(database)/documents/studentProfiles/$(regKey)).data &&
+                  get(/databases/$(database)/documents/studentProfiles/$(regKey)).data.email == request.auth.token.email.lower())
+              )
+            )
+          ) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl'])
+        )
+      );
       allow delete: if isAdmin() && isValidId(regKey);
     }
 
@@ -727,10 +750,23 @@ service cloud.firestore {
         isAdmin() ||
         (
           isVerifiedUser() &&
-          'email' in existing() &&
-          existing().email == request.auth.token.email.lower() &&
-          incoming().ownerUid == request.auth.uid &&
-          incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid'])
+          (
+            ('ownerUid' in existing() && existing().ownerUid == request.auth.uid) ||
+            ('email' in existing() && existing().email == request.auth.token.email.lower())
+          ) &&
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['photoDataUrl']) ||
+            (
+              !('ownerUid' in existing()) &&
+              incoming().ownerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid'])
+            ) ||
+            (
+              !('ownerUid' in existing()) &&
+              incoming().ownerUid == request.auth.uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['ownerUid', 'photoDataUrl'])
+            )
+          )
         )
       );
       allow delete: if isAdmin() && isValidId(regKey);

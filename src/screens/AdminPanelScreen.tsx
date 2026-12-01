@@ -912,8 +912,15 @@ export const AdminPanelScreen: React.FC = () => {
                           data-testid={`pending_enrollment_${req.regNo}`}
                           className="rounded-2xl border border-[#E5E0D5] bg-[#FAF9F6] p-3.5 space-y-2.5"
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0 space-y-0.5">
+                          <div className="flex items-start justify-between gap-2.5">
+                            {req.photoDataUrl?.trim() && (
+                              <SafeImage
+                                src={req.photoDataUrl}
+                                alt={req.name}
+                                className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-[#E9B44C]/70"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1 space-y-0.5">
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <span
                                   className={`rounded-full px-2 py-0.5 font-mono text-[10.5px] font-bold ${
@@ -1070,6 +1077,7 @@ export const AdminPanelScreen: React.FC = () => {
                       title={`${student.name} (${student.regNo})`}
                       subtitle={`${student.hometown} • ${student.phone}${student.email ? ` • ${student.email}` : ''} • PIN: ${student.pinCode}`}
                       badge={getTrackById(student.trackId).code}
+                      avatarUrl={student.photoDataUrl}
                       onEdit={() => {
                         setEditingStudent(student);
                         setShowStudentDialog(true);
@@ -1258,10 +1266,18 @@ const AdminEditableRow: React.FC<{
   title: string;
   subtitle: string;
   badge: string;
+  avatarUrl?: string;
   onEdit: () => void;
   onDelete: () => void;
-}> = ({ title, subtitle, badge, onEdit, onDelete }) => (
+}> = ({ title, subtitle, badge, avatarUrl, onEdit, onDelete }) => (
   <div className="flex items-center gap-3 rounded-2xl border border-[#E5E0D5] bg-white p-3.5">
+    {avatarUrl?.trim() && (
+      <SafeImage
+        src={avatarUrl}
+        alt={title}
+        className="h-11 w-11 shrink-0 rounded-xl object-cover ring-1 ring-[#E9B44C]/70"
+      />
+    )}
     <div className="min-w-0 flex-1 space-y-1">
       <span className="inline-block rounded-full bg-[#ECFDF5] px-2.5 py-0.5 font-mono text-[10.5px] font-bold text-[#064E3B]">
         {badge}

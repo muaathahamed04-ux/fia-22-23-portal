@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Camera,
   CheckCircle2,
   Clock,
   IdCard,
@@ -9,12 +10,15 @@ import {
   Mail,
   Shield,
   ShieldCheck,
+  Trash2,
+  Upload,
   User,
   UserPlus,
 } from 'lucide-react';
 import { LanguageTogglePill, SafeImage } from '../components/CommonComponents';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFia } from '../store/FiaContext';
+import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 import { resolveHeroBackdrop, resolvePortalCrest } from '../utils/portalMedia';
 import {
   ACADEMIC_TRACKS,
@@ -49,9 +53,26 @@ export const StudentLoginScreen: React.FC = () => {
   const [email, setEmail] = useState('');
   const [selectedTrackId, setSelectedTrackId] =
     useState<AcademicTrackId>('IS_GENERAL');
+  const [profilePhotoDataUrl, setProfilePhotoDataUrl] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedRegNo, setSubmittedRegNo] = useState<string | null>(null);
   const [isBusy, setIsBusy] = useState(false);
+
+  const handleEnrollPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setIsBusy(true);
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 400);
+      setProfilePhotoDataUrl(dataUrl);
+      setErrorMsg(null);
+    } catch {
+      setErrorMsg(strings.profilePhotoErrorToast);
+    } finally {
+      setIsBusy(false);
+      e.target.value = '';
+    }
+  };
 
   const myLatestEnrollment = pendingEnrollments.find(
     (e) => authUser && e.applicantUid === authUser.uid
@@ -100,7 +121,8 @@ export const StudentLoginScreen: React.FC = () => {
               hometown,
               phone,
               pin,
-              email
+              email,
+              profilePhotoDataUrl
             );
 
       if (res.status === 'SUCCESS') {
@@ -112,6 +134,7 @@ export const StudentLoginScreen: React.FC = () => {
         setHometown('');
         setPhone('');
         setPin('');
+        setProfilePhotoDataUrl('');
         setModeTab('signin');
       } else if (res.status === 'AUTH_REQUIRED') {
         setErrorMsg(strings.googleAuthRequiredError);
@@ -355,9 +378,56 @@ export const StudentLoginScreen: React.FC = () => {
               </div>
             )}
 
-            {/* Enrollment Onboarding Fields (Name, Contact Number, Registration Number, City) */}
+            {/* Enrollment Onboarding Fields (Optional Photo, Name, Contact Number, Registration Number, City) */}
             {modeTab === 'signup' && (
               <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-3 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+                  {profilePhotoDataUrl ? (
+                    <SafeImage
+                      src={profilePhotoDataUrl}
+                      alt={fullName || 'Student'}
+                      className="h-14 w-14 shrink-0 rounded-2xl object-cover ring-2 ring-[#E9B44C]/80"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#E9F5F0] text-[#064E3B] border border-[#064E3B]/15">
+                      <Camera className="h-5 w-5" />
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="text-xs font-semibold text-[#111827]">
+                      {strings.optionalProfilePhotoLabel}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <label className="inline-flex min-h-[36px] cursor-pointer items-center gap-1.5 rounded-lg border border-[#064E3B]/30 bg-white px-3 py-1.5 text-xs font-bold text-[#064E3B] hover:bg-[#ECFDF5] transition-colors">
+                        <Upload className="h-3.5 w-3.5" />
+                        <span>
+                          {profilePhotoDataUrl
+                            ? strings.changeProfilePhotoBtn
+                            : strings.uploadProfilePhotoBtn}
+                        </span>
+                        <input
+                          type="file"
+                          accept="image/*"
+                          disabled={isBusy}
+                          onChange={handleEnrollPhotoUpload}
+                          data-testid="enroll_profile_photo_input"
+                          className="hidden"
+                        />
+                      </label>
+                      {profilePhotoDataUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setProfilePhotoDataUrl('')}
+                          className="inline-flex min-h-[36px] items-center gap-1 rounded-lg border border-[#B91C1C]/30 bg-white px-2.5 py-1.5 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          <span>{strings.removeProfilePhotoBtn}</span>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-[#111827]">
                     {strings.authorNameLabel} *

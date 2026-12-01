@@ -1246,6 +1246,20 @@ export const AdminStudentAccountDialog: React.FC<{
   const [roleTa, setRoleTa] = useState(initial?.roleBadgeTa ?? 'மாணவர்');
   const [roleEn, setRoleEn] = useState(initial?.roleBadgeEn ?? 'Student');
   const [pinCode, setPinCode] = useState(initial?.pinCode ?? '1234');
+  const [photoDataUrl, setPhotoDataUrl] = useState(initial?.photoDataUrl ?? '');
+
+  const handlePhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const dataUrl = await resizeImageFileToDataUrl(file, 400);
+      setPhotoDataUrl(dataUrl);
+    } catch {
+      // Ignore invalid image file
+    } finally {
+      e.target.value = '';
+    }
+  };
 
   const handleSave = () => {
     if (!regNo.trim() || !name.trim()) return;
@@ -1259,6 +1273,10 @@ export const AdminStudentAccountDialog: React.FC<{
       roleBadgeTa: roleTa.trim() || 'மாணவர்',
       roleBadgeEn: roleEn.trim() || 'Student',
       pinCode: pinCode.trim() || '1234',
+      ownerUid: initial?.ownerUid,
+      ...(initial?.photoDataUrl !== undefined || photoDataUrl
+        ? { photoDataUrl }
+        : {}),
     });
   };
 
@@ -1285,6 +1303,51 @@ export const AdminStudentAccountDialog: React.FC<{
         </>
       }
     >
+      <div className="flex items-center gap-3 rounded-xl border border-[#E5E0D5] bg-[#FAF9F6] p-3">
+        {photoDataUrl ? (
+          <SafeImage
+            src={photoDataUrl}
+            alt={name || regNo}
+            className="h-12 w-12 shrink-0 rounded-xl object-cover ring-1 ring-[#E9B44C]"
+          />
+        ) : (
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#064E3B] text-xs font-bold text-[#FDE68A]">
+            {(name || 'ST').slice(0, 2).toUpperCase()}
+          </div>
+        )}
+        <div className="min-w-0 flex-1 space-y-1">
+          <div className="text-xs font-semibold text-[#111827]">
+            {strings.optionalProfilePhotoLabel}
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#064E3B]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#064E3B] hover:bg-[#ECFDF5]">
+              <Upload className="h-3.5 w-3.5" />
+              <span>
+                {photoDataUrl
+                  ? strings.changeProfilePhotoBtn
+                  : strings.uploadProfilePhotoBtn}
+              </span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoUpload}
+                className="hidden"
+              />
+            </label>
+            {photoDataUrl && (
+              <button
+                type="button"
+                onClick={() => setPhotoDataUrl('')}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#B91C1C]/30 bg-white px-2.5 py-1 text-xs font-semibold text-[#B91C1C] hover:bg-[#FEE2E2]"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>{strings.removeProfilePhotoBtn}</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+
       <div>
         <label className={labelCls}>{strings.authorRegNoLabel}</label>
         <input

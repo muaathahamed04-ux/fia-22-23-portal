@@ -306,6 +306,7 @@ export interface StudentDirectoryEntry {
   roleBadgeEn: string;
   pinCode: string;
   ownerUid?: string;
+  photoDataUrl?: string;
 }
 
 export interface ElectionCommitteeMember {
@@ -353,6 +354,7 @@ export interface EnrollmentRequest {
   status: EnrollmentStatus;
   requestedAtMillis: number;
   applicantUid?: string;
+  photoDataUrl?: string;
 }
 
 export type StudentLoginResult =
