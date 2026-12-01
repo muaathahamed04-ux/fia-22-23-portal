@@ -99,23 +99,52 @@ export const AdminCommandBox: React.FC = () => {
     setErrorMsg(null);
     setPlan(null);
 
-    try {
-      const response = await fetch('/api/admin-command', {
+    const callEndpoint = async (url: string) => {
+      const response = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ command: trimmed, language }),
       });
-
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.includes('application/json')) {
+        throw new Error(`STATIC_HOST_${response.status}`);
+      }
       const payload = (await response.json()) as {
         plan?: AdminCommandPlan;
         error?: string;
       };
-
       if (!response.ok || !payload.plan) {
         throw new Error(payload.error || strings.commandErrorGeneric);
       }
+      return payload.plan;
+    };
 
-      setPlan(payload.plan);
+    try {
+      let nextPlan: AdminCommandPlan;
+      try {
+        nextPlan = await callEndpoint('/api/admin-command');
+      } catch (localErr) {
+        const msg = localErr instanceof Error ? localErr.message : '';
+        const isStaticMissingRoute =
+          msg.startsWith('STATIC_HOST_') || msg.includes('Failed to fetch');
+        if (!isStaticMissingRoute) {
+          throw localErr;
+        }
+        const remoteUrl =
+          import.meta.env.VITE_AI_API_URL ||
+          'https://ais-pre-ptnddxhsierizivfk5jwuq-514725183523.asia-northeast1.run.app/api/admin-command';
+        try {
+          nextPlan = await callEndpoint(remoteUrl);
+        } catch {
+          throw new Error(
+            language === 'ta'
+              ? 'இந்த GitHub Pages இணைப்பில் AI server நேரடியாக இல்லை. AI Command Box பயன்படுத்த AI Studio App URL-ஐத் திறக்கவும் அல்லது AI Studio-வில் "Share App" இயக்கியுள்ளதா எனப் பார்க்கவும்.'
+              : 'AI server route is not hosted on static GitHub Pages. Open the Shared App URL directly or ensure the AI Studio App is shared/deployed.'
+          );
+        }
+      }
+
+      setPlan(nextPlan);
     } catch (err) {
       setErrorMsg(
         err instanceof Error ? err.message : strings.commandErrorGeneric

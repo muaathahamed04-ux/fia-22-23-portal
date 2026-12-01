@@ -17,10 +17,19 @@ export default defineConfig(({ mode }) => {
           if (
             id.replace(/\\/g, '/').endsWith('/vite/dist/client/client.mjs')
           ) {
-            return code.replace(
-              'transport.connect(createHMRHandler(handleMessage));',
-              '/* HMR disabled: WebSocket connection skipped */'
-            );
+            return code
+              .replace(
+                'transport.connect(createHMRHandler(handleMessage));',
+                '/* HMR disabled: WebSocket connection skipped */'
+              )
+              .replace(
+                'throw new Error("send was called before connect");',
+                'return;'
+              )
+              .replace(
+                'throw new Error("invoke was called before connect");',
+                'return;'
+              );
           }
           return null;
         },
