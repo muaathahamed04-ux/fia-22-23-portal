@@ -450,7 +450,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
         for (const slot of seedTimetable()) {
           const payload =
-            slot.isPersonal && slot.ownerRegNo === 'SEU/IS/22/012'
+            slot.isPersonal && slot.ownerRegNo === 'SEU/IS/22/IC/012'
               ? { ...slot, ownerUid: authUser.uid }
               : slot;
           batch.set(doc(db, 'timetable', String(slot.id)), payload);
@@ -478,7 +478,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         for (const due of seedStudentDues()) {
           const docId = regToDocId(due.regNo);
           const extra =
-            due.regNo === 'SEU/IS/22/012'
+            due.regNo === 'SEU/IS/22/IC/012'
               ? { ownerUid: authUser.uid, ownerEmail: googleEmail }
               : {};
           batch.set(doc(db, 'studentDues', docId), { ...due, ...extra });
@@ -495,7 +495,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         for (const student of seedDirectory()) {
           const docId = regToDocId(student.regNo);
           const ownerProps =
-            student.regNo === 'SEU/IS/22/012' ? { ownerUid: authUser.uid } : {};
+            student.regNo === 'SEU/IS/22/IC/012' ? { ownerUid: authUser.uid } : {};
           batch.set(doc(db, 'studentsPublic', docId), {
             regNo: student.regNo,
             name: student.name,
@@ -520,7 +520,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         for (const course of seedAttendanceCourses().filter(
-          (c) => c.ownerRegNo === 'SEU/IS/22/012'
+          (c) => c.ownerRegNo === 'SEU/IS/22/IC/012'
         )) {
           batch.set(
             doc(db, 'attendanceCourses', `${regToDocId(course.ownerRegNo)}_${course.id}`),
@@ -529,7 +529,7 @@ export const FiaProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         }
 
         for (const course of seedGpaCourses().filter(
-          (c) => c.ownerRegNo === 'SEU/IS/22/012'
+          (c) => c.ownerRegNo === 'SEU/IS/22/IC/012'
         )) {
           batch.set(
             doc(db, 'gpaCourses', `${regToDocId(course.ownerRegNo)}_${course.id}`),

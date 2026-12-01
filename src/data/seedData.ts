@@ -187,7 +187,7 @@ export function seedTimetable(): TimetableEntry[] {
       hallOrZoom: 'Hostel Study Desk',
       trackId: 'IS_GENERAL',
       isPersonal: true,
-      ownerRegNo: 'SEU/IS/22/001',
+      ownerRegNo: 'SEU/IS/22/IC/001',
     },
     {
       id: 10,
@@ -201,7 +201,7 @@ export function seedTimetable(): TimetableEntry[] {
       hallOrZoom: 'SEUSL Main Library',
       trackId: 'IS_GENERAL',
       isPersonal: true,
-      ownerRegNo: 'SEU/IS/22/001',
+      ownerRegNo: 'SEU/IS/22/IC/001',
     },
     {
       id: 11,
@@ -215,7 +215,7 @@ export function seedTimetable(): TimetableEntry[] {
       hallOrZoom: 'Room 14 • Oluvil',
       trackId: 'IS_SPEC_2',
       isPersonal: true,
-      ownerRegNo: 'SEU/IS/22/012',
+      ownerRegNo: 'SEU/IS/22/IC/012',
     },
     {
       id: 12,
@@ -229,7 +229,7 @@ export function seedTimetable(): TimetableEntry[] {
       hallOrZoom: 'Main Library',
       trackId: 'AL_GENERAL',
       isPersonal: true,
-      ownerRegNo: 'SEU/AL/22/001',
+      ownerRegNo: 'SEU/IS/22/AL/001',
     },
   ];
 }
@@ -237,44 +237,44 @@ export function seedTimetable(): TimetableEntry[] {
 export function seedLeads(): TrackLead[] {
   const trackLeadNames: Record<string, Array<[string, string, string]>> = {
     IS_GENERAL: [
-      ['M.A.M. Ashfaq', 'SEU/IS/22/004', '077 412 8801'],
-      ['F.S. Hana', 'SEU/IS/22/019', '071 884 2210'],
-      ['M.N. Ahamed', 'SEU/IS/22/031', '075 660 1192'],
+      ['M.A.M. Ashfaq', 'SEU/IS/22/IC/004', '077 412 8801'],
+      ['F.S. Hana', 'SEU/IS/22/IC/019', '071 884 2210'],
+      ['M.N. Ahamed', 'SEU/IS/22/IC/031', '075 660 1192'],
     ],
     IS_SPEC_1: [
-      ['A.L.M. Rifath', 'SEU/IS/22/008', '077 205 9914'],
-      ['S.F. Nusra', 'SEU/IS/22/022', '076 312 4409'],
-      ['M.R. Shifan', 'SEU/IS/22/037', '071 540 7723'],
+      ['A.L.M. Rifath', 'SEU/IS/22/IC/008', '077 205 9914'],
+      ['S.F. Nusra', 'SEU/IS/22/IC/022', '076 312 4409'],
+      ['M.R. Shifan', 'SEU/IS/22/IC/037', '071 540 7723'],
     ],
     IS_SPEC_2: [
-      ['M.I.M. Muaath', 'SEU/IS/22/012', '077 901 3345'],
-      ['A.R. Aysha', 'SEU/IS/22/026', '075 782 6610'],
-      ['M.F.M. Zakir', 'SEU/IS/22/040', '071 992 1834'],
+      ['M.I.M. Muaath', 'SEU/IS/22/IC/012', '077 901 3345'],
+      ['A.R. Aysha', 'SEU/IS/22/IC/026', '075 782 6610'],
+      ['M.F.M. Zakir', 'SEU/IS/22/IC/040', '071 992 1834'],
     ],
     IS_SPEC_3: [
-      ['M.H.M. Sajid', 'SEU/IS/22/015', '077 623 5508'],
-      ['N.F. Rasha', 'SEU/IS/22/029', '076 809 3412'],
-      ['A.C.M. Irfan', 'SEU/IS/22/044', '075 234 9087'],
+      ['M.H.M. Sajid', 'SEU/IS/22/IC/015', '077 623 5508'],
+      ['N.F. Rasha', 'SEU/IS/22/IC/029', '076 809 3412'],
+      ['A.C.M. Irfan', 'SEU/IS/22/IC/044', '075 234 9087'],
     ],
     AL_GENERAL: [
-      ['M.T.M. Faiz', 'SEU/AL/22/003', '077 319 6640'],
-      ['U.H. Shabnam', 'SEU/AL/22/016', '071 745 2298'],
-      ['A.S.M. Safwan', 'SEU/AL/22/028', '076 512 8830'],
+      ['M.T.M. Faiz', 'SEU/IS/22/AL/003', '077 319 6640'],
+      ['U.H. Shabnam', 'SEU/IS/22/AL/016', '071 745 2298'],
+      ['A.S.M. Safwan', 'SEU/IS/22/AL/028', '076 512 8830'],
     ],
     AL_SPEC_1: [
-      ['M.N.M. Niyas', 'SEU/AL/22/007', '077 883 1142'],
-      ['Z.A.F. Nafha', 'SEU/AL/22/020', '075 490 3371'],
-      ['M.K.M. Aaqil', 'SEU/AL/22/033', '071 609 4458'],
+      ['M.N.M. Niyas', 'SEU/IS/22/AL/007', '077 883 1142'],
+      ['Z.A.F. Nafha', 'SEU/IS/22/AL/020', '075 490 3371'],
+      ['M.K.M. Aaqil', 'SEU/IS/22/AL/033', '071 609 4458'],
     ],
     AL_SPEC_2: [
-      ['A.B.M. Harris', 'SEU/AL/22/011', '077 771 9204'],
-      ['M.S.F. Ilma', 'SEU/AL/22/024', '076 930 1125'],
-      ['M.R.M. Zaid', 'SEU/AL/22/036', '075 318 6654'],
+      ['A.B.M. Harris', 'SEU/IS/22/AL/011', '077 771 9204'],
+      ['M.S.F. Ilma', 'SEU/IS/22/AL/024', '076 930 1125'],
+      ['M.R.M. Zaid', 'SEU/IS/22/AL/036', '075 318 6654'],
     ],
     AL_SPEC_3: [
-      ['M.A.M. Imthiyas', 'SEU/AL/22/014', '077 504 2289'],
-      ['F.R.F. Zahra', 'SEU/AL/22/027', '071 812 7790'],
-      ['S.M.M. Tharik', 'SEU/AL/22/039', '076 441 5532'],
+      ['M.A.M. Imthiyas', 'SEU/IS/22/AL/014', '077 504 2289'],
+      ['F.R.F. Zahra', 'SEU/IS/22/AL/027', '071 812 7790'],
+      ['S.M.M. Tharik', 'SEU/IS/22/AL/039', '076 441 5532'],
     ],
   };
 
@@ -420,7 +420,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'https://drive.google.com/seusl-fia-usul-fiqh-ch1-5\nIncludes Qiyas, Ijma, and Maslaha Mursalah comparative tables.',
       authorName: 'F.S. Hana',
-      authorRegNo: 'SEU/IS/22/019',
+      authorRegNo: 'SEU/IS/22/IC/019',
       dateLabel: '28 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 10,
     },
@@ -434,7 +434,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'https://drive.google.com/seusl-shr22053-muamalat\nFull flowcharts of Islamic commercial contracts with classical Daleel.',
       authorName: 'M.I.M. Muaath',
-      authorRegNo: 'SEU/IS/22/012',
+      authorRegNo: 'SEU/IS/22/IC/012',
       dateLabel: '27 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 24,
     },
@@ -448,7 +448,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'Key exam definitions: Sukuk structures, Wakala vs Mudarabah Takaful models, and Central Bank of Sri Lanka Islamic window regulations.',
       authorName: 'N.F. Rasha',
-      authorRegNo: 'SEU/IS/22/029',
+      authorRegNo: 'SEU/IS/22/IC/029',
       dateLabel: '26 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 48,
     },
@@ -462,7 +462,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'https://drive.google.com/seusl-ist22043-slides\nCovers methodology of major 20th-century Islamic reformist scholars.',
       authorName: 'S.F. Nusra',
-      authorRegNo: 'SEU/IS/22/022',
+      authorRegNo: 'SEU/IS/22/IC/022',
       dateLabel: '25 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 72,
     },
@@ -476,7 +476,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'https://drive.google.com/seusl-abl22043-balagha\n40 solved classical poetry examples with Tamil explanations.',
       authorName: 'Z.A.F. Nafha',
-      authorRegNo: 'SEU/AL/22/020',
+      authorRegNo: 'SEU/IS/22/AL/020',
       dateLabel: '27 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 30,
     },
@@ -490,7 +490,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         "https://drive.google.com/seusl-alg22053-nahw\nIncludes 60 parsed I'rab sentences for 2nd year exam prep.",
       authorName: 'M.S.F. Ilma',
-      authorRegNo: 'SEU/AL/22/024',
+      authorRegNo: 'SEU/IS/22/AL/024',
       dateLabel: '24 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 90,
     },
@@ -504,7 +504,7 @@ export function seedSharedNotes(): SharedNote[] {
       linkOrContent:
         'Trilingual glossary (Arabic - English - Tamil) for UN, Economic, and Broadcast journalism translation.',
       authorName: 'F.R.F. Zahra',
-      authorRegNo: 'SEU/AL/22/027',
+      authorRegNo: 'SEU/IS/22/AL/027',
       dateLabel: '28 Nov',
       createdAtMillis: now - 1000 * 60 * 60 * 8,
     },
@@ -585,18 +585,18 @@ export function seedTransactions(): BaithulMaalTransaction[] {
 
 export function seedStudentDues(): StudentDue[] {
   return [
-    { regNo: 'SEU/IS/22/001', studentName: 'M.F.M. Aslam', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 2000, lastPaidDate: '12 Nov 2026', remarksTa: 'டிசம்பர் தவணை Rs. 1,000 நிலுவை', remarksEn: 'December installment Rs. 1,000 pending' },
-    { regNo: 'SEU/IS/22/004', studentName: 'M.A.M. Ashfaq', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '20 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
-    { regNo: 'SEU/IS/22/008', studentName: 'A.L.M. Rifath', trackId: 'IS_SPEC_1', totalFeeLkr: 3000, paidLkr: 2500, lastPaidDate: '18 Nov 2026', remarksTa: 'மீதி Rs. 500 நிலுவை', remarksEn: 'Remaining Rs. 500 due' },
-    { regNo: 'SEU/IS/22/012', studentName: 'M.I.M. Muaath', trackId: 'IS_SPEC_2', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '22 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
-    { regNo: 'SEU/IS/22/015', studentName: 'M.H.M. Sajid', trackId: 'IS_SPEC_3', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '15 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
-    { regNo: 'SEU/IS/22/019', studentName: 'F.S. Hana', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 1500, lastPaidDate: '05 Nov 2026', remarksTa: 'மீதி Rs. 1,500 நிலுவை', remarksEn: 'Remaining Rs. 1,500 due' },
-    { regNo: 'SEU/AL/22/001', studentName: 'M.Z.M. Rizan', trackId: 'AL_GENERAL', totalFeeLkr: 3000, paidLkr: 1000, lastPaidDate: '02 Nov 2026', remarksTa: 'மீதி Rs. 2,000 நிலுவை', remarksEn: 'Remaining Rs. 2,000 due' },
-    { regNo: 'SEU/AL/22/003', studentName: 'M.T.M. Faiz', trackId: 'AL_GENERAL', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '21 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
-    { regNo: 'SEU/AL/22/007', studentName: 'M.N.M. Niyas', trackId: 'AL_SPEC_1', totalFeeLkr: 3000, paidLkr: 2000, lastPaidDate: '14 Nov 2026', remarksTa: 'மீதி Rs. 1,000 நிலுவை', remarksEn: 'Remaining Rs. 1,000 due' },
-    { regNo: 'SEU/AL/22/011', studentName: 'A.B.M. Harris', trackId: 'AL_SPEC_2', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '25 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
-    { regNo: 'SEU/AL/22/014', studentName: 'M.A.M. Imthiyas', trackId: 'AL_SPEC_3', totalFeeLkr: 3000, paidLkr: 1500, lastPaidDate: '09 Nov 2026', remarksTa: 'மீதி Rs. 1,500 நிலுவை', remarksEn: 'Remaining Rs. 1,500 due' },
-    { regNo: 'SEU/AL/22/027', studentName: 'F.R.F. Zahra', trackId: 'AL_SPEC_3', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '26 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/IC/001', studentName: 'M.F.M. Aslam', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 2000, lastPaidDate: '12 Nov 2026', remarksTa: 'டிசம்பர் தவணை Rs. 1,000 நிலுவை', remarksEn: 'December installment Rs. 1,000 pending' },
+    { regNo: 'SEU/IS/22/IC/004', studentName: 'M.A.M. Ashfaq', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '20 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/IC/008', studentName: 'A.L.M. Rifath', trackId: 'IS_SPEC_1', totalFeeLkr: 3000, paidLkr: 2500, lastPaidDate: '18 Nov 2026', remarksTa: 'மீதி Rs. 500 நிலுவை', remarksEn: 'Remaining Rs. 500 due' },
+    { regNo: 'SEU/IS/22/IC/012', studentName: 'M.I.M. Muaath', trackId: 'IS_SPEC_2', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '22 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/IC/015', studentName: 'M.H.M. Sajid', trackId: 'IS_SPEC_3', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '15 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/IC/019', studentName: 'F.S. Hana', trackId: 'IS_GENERAL', totalFeeLkr: 3000, paidLkr: 1500, lastPaidDate: '05 Nov 2026', remarksTa: 'மீதி Rs. 1,500 நிலுவை', remarksEn: 'Remaining Rs. 1,500 due' },
+    { regNo: 'SEU/IS/22/AL/001', studentName: 'M.Z.M. Rizan', trackId: 'AL_GENERAL', totalFeeLkr: 3000, paidLkr: 1000, lastPaidDate: '02 Nov 2026', remarksTa: 'மீதி Rs. 2,000 நிலுவை', remarksEn: 'Remaining Rs. 2,000 due' },
+    { regNo: 'SEU/IS/22/AL/003', studentName: 'M.T.M. Faiz', trackId: 'AL_GENERAL', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '21 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/AL/007', studentName: 'M.N.M. Niyas', trackId: 'AL_SPEC_1', totalFeeLkr: 3000, paidLkr: 2000, lastPaidDate: '14 Nov 2026', remarksTa: 'மீதி Rs. 1,000 நிலுவை', remarksEn: 'Remaining Rs. 1,000 due' },
+    { regNo: 'SEU/IS/22/AL/011', studentName: 'A.B.M. Harris', trackId: 'AL_SPEC_2', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '25 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
+    { regNo: 'SEU/IS/22/AL/014', studentName: 'M.A.M. Imthiyas', trackId: 'AL_SPEC_3', totalFeeLkr: 3000, paidLkr: 1500, lastPaidDate: '09 Nov 2026', remarksTa: 'மீதி Rs. 1,500 நிலுவை', remarksEn: 'Remaining Rs. 1,500 due' },
+    { regNo: 'SEU/IS/22/AL/027', studentName: 'F.R.F. Zahra', trackId: 'AL_SPEC_3', totalFeeLkr: 3000, paidLkr: 3000, lastPaidDate: '26 Nov 2026', remarksTa: 'முழுமையாகச் செலுத்தப்பட்டது', remarksEn: 'All dues cleared' },
   ];
 }
 
@@ -605,7 +605,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 1,
       name: 'M.I.M. Muaath',
-      regNo: 'SEU/IS/22/012',
+      regNo: 'SEU/IS/22/IC/012',
       positionId: 'PRESIDENT',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'டிஜிட்டல் நோட்ஸ் வங்கி, வெளிப்படையான பைத்துல் மால் மற்றும் அனைத்துப் பிரிவு மாணவர்களுக்கும் சமமான கல்வி ஆதரவு.',
@@ -616,7 +616,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 2,
       name: 'M.T.M. Faiz',
-      regNo: 'SEU/AL/22/003',
+      regNo: 'SEU/IS/22/AL/003',
       positionId: 'PRESIDENT',
       departmentId: 'ARABIC_LANGUAGE',
       manifestoTa: 'இரு துறைகளுக்குமிடையே வலுவான ஒற்றுமை, அரபு-இஸ்லாமிய ஆய்வுக் கருத்தரங்குகள் மற்றும் மாணவர் நலன்புரி நிதி விரிவாக்கம்.',
@@ -627,7 +627,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 3,
       name: 'F.S. Hana',
-      regNo: 'SEU/IS/22/019',
+      regNo: 'SEU/IS/22/IC/019',
       positionId: 'VICE_PRESIDENT',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'பெண் மாணவர்களுக்கான கல்வி வழிகாட்டல், நூலக நேர நீட்டிப்பு மற்றும் சிறப்புப் பிரிவு சக மாணவர் பயிற்சி.',
@@ -638,7 +638,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 4,
       name: 'A.B.M. Harris',
-      regNo: 'SEU/AL/22/011',
+      regNo: 'SEU/IS/22/AL/011',
       positionId: 'VICE_PRESIDENT',
       departmentId: 'ARABIC_LANGUAGE',
       manifestoTa: 'மொழி ஆய்வக வசதிகளை மேம்படுத்தல் மற்றும் போட்டிப் பரீட்சைகளுக்கான வழிகாட்டல்.',
@@ -649,7 +649,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 5,
       name: 'F.R.F. Zahra',
-      regNo: 'SEU/AL/22/027',
+      regNo: 'SEU/IS/22/AL/027',
       positionId: 'SECRETARY',
       departmentId: 'ARABIC_LANGUAGE',
       manifestoTa: 'வேகமான பீட அறிவிப்புகள், ஒழுங்கமைக்கப்பட்ட நேர அட்டவணை மற்றும் அனைத்துக் கூட்ட அறிக்கைகளின் டிஜிட்டல் பதிவு.',
@@ -660,7 +660,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 6,
       name: 'M.A.M. Ashfaq',
-      regNo: 'SEU/IS/22/004',
+      regNo: 'SEU/IS/22/IC/004',
       positionId: 'SECRETARY',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'விரிவுரையாளர்களுக்கும் மாணவர்களுக்கும் இடையே சுமூகமான தொடர்பு மற்றும் பரீட்சை மீட்டல் முகாம்கள்.',
@@ -671,7 +671,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 7,
       name: 'M.H.M. Sajid',
-      regNo: 'SEU/IS/22/015',
+      regNo: 'SEU/IS/22/IC/015',
       positionId: 'TREASURER',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'ஒவ்வொரு சதம் LKR-உம் வெளிப்படையாகப் பதிவு செய்யப்படும் மாதாந்த பைத்துல் மால் அறிக்கை.',
@@ -682,7 +682,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 8,
       name: 'N.F. Rasha',
-      regNo: 'SEU/IS/22/029',
+      regNo: 'SEU/IS/22/IC/029',
       positionId: 'TREASURER',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'டிஜிட்டல் ரசீது முறை மற்றும் அவசர கல்வி உதவி நிதியம்.',
@@ -693,7 +693,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 9,
       name: 'M.N.M. Niyas',
-      regNo: 'SEU/AL/22/007',
+      regNo: 'SEU/IS/22/AL/007',
       positionId: 'COMMITTEE',
       departmentId: 'ARABIC_LANGUAGE',
       manifestoTa: 'விளையாட்டு, கலாசார நிகழ்வுகள் மற்றும் 22/23 தொகுதி ஒற்றுமை நிகழ்வுகள்.',
@@ -704,7 +704,7 @@ export function seedCandidates(): ElectionCandidate[] {
     {
       id: 10,
       name: 'S.F. Nusra',
-      regNo: 'SEU/IS/22/022',
+      regNo: 'SEU/IS/22/IC/022',
       positionId: 'COMMITTEE',
       departmentId: 'ISLAMIC_STUDIES',
       manifestoTa: 'பசுமைப் பல்கலைக்கழகத் திட்டம் மற்றும் சமூக சேவைத் திட்டங்கள்.',
@@ -730,11 +730,11 @@ export function defaultAttendanceCoursesForStudent(
 }
 
 export function seedAttendanceCourses(): AttendanceCourse[] {
-  const s1 = defaultAttendanceCoursesForStudent('SEU/IS/22/001', 1);
-  const s2 = defaultAttendanceCoursesForStudent('SEU/IS/22/012', 7).map((c, idx) =>
+  const s1 = defaultAttendanceCoursesForStudent('SEU/IS/22/IC/001', 1);
+  const s2 = defaultAttendanceCoursesForStudent('SEU/IS/22/IC/012', 7).map((c, idx) =>
     idx === 0 ? { ...c, attendedClasses: 19, totalClasses: 20 } : c
   );
-  const s3 = defaultAttendanceCoursesForStudent('SEU/AL/22/001', 13);
+  const s3 = defaultAttendanceCoursesForStudent('SEU/IS/22/AL/001', 13);
   return [...s1, ...s2, ...s3];
 }
 
@@ -754,9 +754,9 @@ export function defaultGpaCoursesForStudent(
 
 export function seedGpaCourses(): GpaCourse[] {
   return [
-    ...defaultGpaCoursesForStudent('SEU/IS/22/001', 1),
-    ...defaultGpaCoursesForStudent('SEU/IS/22/012', 7),
-    ...defaultGpaCoursesForStudent('SEU/AL/22/001', 13),
+    ...defaultGpaCoursesForStudent('SEU/IS/22/IC/001', 1),
+    ...defaultGpaCoursesForStudent('SEU/IS/22/IC/012', 7),
+    ...defaultGpaCoursesForStudent('SEU/IS/22/AL/001', 13),
   ];
 }
 
@@ -764,34 +764,34 @@ export const PRIMARY_ADMIN_EMAIL = 'muaathahamed02@gmail.com';
 
 export function seedDirectory(): StudentDirectoryEntry[] {
   return [
-    { regNo: 'SEU/IS/22/001', name: 'M.F.M. Aslam', trackId: 'IS_GENERAL', hometown: 'Kalmunai', phone: '077 102 3341', roleBadgeTa: 'மாணவர்', roleBadgeEn: 'Student', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/004', name: 'M.A.M. Ashfaq', trackId: 'IS_GENERAL', hometown: 'Kattankudy', phone: '077 412 8801', roleBadgeTa: 'IS பொதுப் பிரிவு Lead', roleBadgeEn: 'IS General Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/008', name: 'A.L.M. Rifath', trackId: 'IS_SPEC_1', hometown: 'Akkaraipattu', phone: '077 205 9914', roleBadgeTa: 'சிறப்பு 1 Lead', roleBadgeEn: 'IS Special 1 Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/012', name: 'M.I.M. Muaath', trackId: 'IS_SPEC_2', hometown: 'Sammanthurai', phone: '077 901 3345', email: PRIMARY_ADMIN_EMAIL, roleBadgeTa: 'நிர்வாகி • ஷரீஆ சிறப்பு Lead', roleBadgeEn: 'Admin • Shariah Special Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/015', name: 'M.H.M. Sajid', trackId: 'IS_SPEC_3', hometown: 'Kinniya', phone: '077 623 5508', roleBadgeTa: 'பைத்துல் மால் பொருளாளர்', roleBadgeEn: 'Baithul Maal Treasurer', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/019', name: 'F.S. Hana', trackId: 'IS_GENERAL', hometown: 'Mawanella', phone: '071 884 2210', roleBadgeTa: 'IS கல்வி Lead', roleBadgeEn: 'IS Academic Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/022', name: 'S.F. Nusra', trackId: 'IS_SPEC_1', hometown: 'Galle', phone: '076 312 4409', roleBadgeTa: 'சிறப்பு 1 Lead', roleBadgeEn: 'IS Special 1 Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/029', name: 'N.F. Rasha', trackId: 'IS_SPEC_3', hometown: 'Kandy', phone: '076 809 3412', roleBadgeTa: 'வங்கியல் சிறப்பு Lead', roleBadgeEn: 'Banking Special Lead', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/001', name: 'M.Z.M. Rizan', trackId: 'AL_GENERAL', hometown: 'Nintavur', phone: '075 881 2033', roleBadgeTa: 'மாணவர்', roleBadgeEn: 'Student', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/003', name: 'M.T.M. Faiz', trackId: 'AL_GENERAL', hometown: 'Eravur', phone: '077 319 6640', roleBadgeTa: 'AL பொதுப் பிரிவு Lead', roleBadgeEn: 'AL General Lead', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/007', name: 'M.N.M. Niyas', trackId: 'AL_SPEC_1', hometown: 'Puttalam', phone: '077 883 1142', roleBadgeTa: 'இலக்கிய சிறப்பு Lead', roleBadgeEn: 'AL Literature Lead', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/011', name: 'A.B.M. Harris', trackId: 'AL_SPEC_2', hometown: 'Kurunegala', phone: '077 771 9204', roleBadgeTa: 'இலக்கண சிறப்பு Lead', roleBadgeEn: 'AL Grammar Lead', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/014', name: 'M.A.M. Imthiyas', trackId: 'AL_SPEC_3', hometown: 'Addalaichenai', phone: '077 504 2289', roleBadgeTa: 'மொழிபெயர்ப்பு Lead', roleBadgeEn: 'Translation Lead', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/027', name: 'F.R.F. Zahra', trackId: 'AL_SPEC_3', hometown: 'Colombo', phone: '071 812 7790', roleBadgeTa: 'ஊடக சிறப்பு Lead', roleBadgeEn: 'AL Media Lead', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/026', name: 'A.R. Aysha', trackId: 'IS_SPEC_2', hometown: 'Kandy', phone: '075 782 6610', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
-    { regNo: 'SEU/IS/22/040', name: 'M.F.M. Zakir', trackId: 'IS_SPEC_2', hometown: 'Trincomalee', phone: '071 992 1834', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/020', name: 'Z.A.F. Nafha', trackId: 'AL_SPEC_1', hometown: 'Beruwala', phone: '075 490 3371', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
-    { regNo: 'SEU/AL/22/024', name: 'M.S.F. Ilma', trackId: 'AL_SPEC_2', hometown: 'Matale', phone: '076 930 1125', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/001', name: 'M.F.M. Aslam', trackId: 'IS_GENERAL', hometown: 'Kalmunai', phone: '077 102 3341', roleBadgeTa: 'மாணவர்', roleBadgeEn: 'Student', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/004', name: 'M.A.M. Ashfaq', trackId: 'IS_GENERAL', hometown: 'Kattankudy', phone: '077 412 8801', roleBadgeTa: 'IS பொதுப் பிரிவு Lead', roleBadgeEn: 'IS General Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/008', name: 'A.L.M. Rifath', trackId: 'IS_SPEC_1', hometown: 'Akkaraipattu', phone: '077 205 9914', roleBadgeTa: 'சிறப்பு 1 Lead', roleBadgeEn: 'IS Special 1 Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/012', name: 'M.I.M. Muaath', trackId: 'IS_SPEC_2', hometown: 'Sammanthurai', phone: '077 901 3345', email: PRIMARY_ADMIN_EMAIL, roleBadgeTa: 'நிர்வாகி • ஷரீஆ சிறப்பு Lead', roleBadgeEn: 'Admin • Shariah Special Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/015', name: 'M.H.M. Sajid', trackId: 'IS_SPEC_3', hometown: 'Kinniya', phone: '077 623 5508', roleBadgeTa: 'பைத்துல் மால் பொருளாளர்', roleBadgeEn: 'Baithul Maal Treasurer', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/019', name: 'F.S. Hana', trackId: 'IS_GENERAL', hometown: 'Mawanella', phone: '071 884 2210', roleBadgeTa: 'IS கல்வி Lead', roleBadgeEn: 'IS Academic Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/022', name: 'S.F. Nusra', trackId: 'IS_SPEC_1', hometown: 'Galle', phone: '076 312 4409', roleBadgeTa: 'சிறப்பு 1 Lead', roleBadgeEn: 'IS Special 1 Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/029', name: 'N.F. Rasha', trackId: 'IS_SPEC_3', hometown: 'Kandy', phone: '076 809 3412', roleBadgeTa: 'வங்கியல் சிறப்பு Lead', roleBadgeEn: 'Banking Special Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/001', name: 'M.Z.M. Rizan', trackId: 'AL_GENERAL', hometown: 'Nintavur', phone: '075 881 2033', roleBadgeTa: 'மாணவர்', roleBadgeEn: 'Student', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/003', name: 'M.T.M. Faiz', trackId: 'AL_GENERAL', hometown: 'Eravur', phone: '077 319 6640', roleBadgeTa: 'AL பொதுப் பிரிவு Lead', roleBadgeEn: 'AL General Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/007', name: 'M.N.M. Niyas', trackId: 'AL_SPEC_1', hometown: 'Puttalam', phone: '077 883 1142', roleBadgeTa: 'இலக்கிய சிறப்பு Lead', roleBadgeEn: 'AL Literature Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/011', name: 'A.B.M. Harris', trackId: 'AL_SPEC_2', hometown: 'Kurunegala', phone: '077 771 9204', roleBadgeTa: 'இலக்கண சிறப்பு Lead', roleBadgeEn: 'AL Grammar Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/014', name: 'M.A.M. Imthiyas', trackId: 'AL_SPEC_3', hometown: 'Addalaichenai', phone: '077 504 2289', roleBadgeTa: 'மொழிபெயர்ப்பு Lead', roleBadgeEn: 'Translation Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/027', name: 'F.R.F. Zahra', trackId: 'AL_SPEC_3', hometown: 'Colombo', phone: '071 812 7790', roleBadgeTa: 'ஊடக சிறப்பு Lead', roleBadgeEn: 'AL Media Lead', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/026', name: 'A.R. Aysha', trackId: 'IS_SPEC_2', hometown: 'Kandy', phone: '075 782 6610', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/IC/040', name: 'M.F.M. Zakir', trackId: 'IS_SPEC_2', hometown: 'Trincomalee', phone: '071 992 1834', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/020', name: 'Z.A.F. Nafha', trackId: 'AL_SPEC_1', hometown: 'Beruwala', phone: '075 490 3371', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
+    { regNo: 'SEU/IS/22/AL/024', name: 'M.S.F. Ilma', trackId: 'AL_SPEC_2', hometown: 'Matale', phone: '076 930 1125', roleBadgeTa: 'தேர்தல் குழு உறுப்பினர்', roleBadgeEn: 'Election Committee', pinCode: '1234' },
   ];
 }
 
 export function seedElectionCommittee(): ElectionCommitteeMember[] {
   return [
-    { regNo: 'SEU/IS/22/008', name: 'A.L.M. Rifath', roleTa: 'தலைமைத் தேர்தல் அதிகாரி', roleEn: 'Chief Returning Officer', appointedAtMillis: 1 },
-    { regNo: 'SEU/IS/22/026', name: 'A.R. Aysha', roleTa: 'உதவித் தேர்தல் அதிகாரி', roleEn: 'Deputy Returning Officer', appointedAtMillis: 2 },
-    { regNo: 'SEU/IS/22/040', name: 'M.F.M. Zakir', roleTa: 'வாக்குப் பதிவு கண்காணிப்பாளர்', roleEn: 'Ballot Observer', appointedAtMillis: 3 },
-    { regNo: 'SEU/AL/22/014', name: 'M.A.M. Imthiyas', roleTa: 'அரபுத் துறை கண்காணிப்பாளர்', roleEn: 'Arabic Dept Observer', appointedAtMillis: 4 },
-    { regNo: 'SEU/AL/22/020', name: 'Z.A.F. Nafha', roleTa: 'சரிபார்ப்பு அதிகாரி', roleEn: 'Verification Officer', appointedAtMillis: 5 },
-    { regNo: 'SEU/AL/22/024', name: 'M.S.F. Ilma', roleTa: 'முடிவுகள் தணிக்கையாளர்', roleEn: 'Results Auditor', appointedAtMillis: 6 },
+    { regNo: 'SEU/IS/22/IC/008', name: 'A.L.M. Rifath', roleTa: 'தலைமைத் தேர்தல் அதிகாரி', roleEn: 'Chief Returning Officer', appointedAtMillis: 1 },
+    { regNo: 'SEU/IS/22/IC/026', name: 'A.R. Aysha', roleTa: 'உதவித் தேர்தல் அதிகாரி', roleEn: 'Deputy Returning Officer', appointedAtMillis: 2 },
+    { regNo: 'SEU/IS/22/IC/040', name: 'M.F.M. Zakir', roleTa: 'வாக்குப் பதிவு கண்காணிப்பாளர்', roleEn: 'Ballot Observer', appointedAtMillis: 3 },
+    { regNo: 'SEU/IS/22/AL/014', name: 'M.A.M. Imthiyas', roleTa: 'அரபுத் துறை கண்காணிப்பாளர்', roleEn: 'Arabic Dept Observer', appointedAtMillis: 4 },
+    { regNo: 'SEU/IS/22/AL/020', name: 'Z.A.F. Nafha', roleTa: 'சரிபார்ப்பு அதிகாரி', roleEn: 'Verification Officer', appointedAtMillis: 5 },
+    { regNo: 'SEU/IS/22/AL/024', name: 'M.S.F. Ilma', roleTa: 'முடிவுகள் தணிக்கையாளர்', roleEn: 'Results Auditor', appointedAtMillis: 6 },
   ];
 }

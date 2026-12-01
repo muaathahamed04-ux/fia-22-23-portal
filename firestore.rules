@@ -48,7 +48,7 @@ service cloud.firestore {
     }
 
     function isValidRegNo(regNo) {
-      return regNo is string && regNo.size() >= 12 && regNo.size() <= 25 && regNo.matches('^SEU/(IS|AL)/22/([A-Z]{2,4}/)?\\d{3,4}$');
+      return regNo is string && regNo.size() >= 12 && regNo.size() <= 25 && regNo.matches('^SEU/IS/22/(IC|AL)/\\d{3,4}$');
     }
 
     function regToDocKey(regNo) {

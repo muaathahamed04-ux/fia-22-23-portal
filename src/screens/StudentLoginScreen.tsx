@@ -15,7 +15,11 @@ import {
 import { LanguageTogglePill, SafeImage } from '../components/CommonComponents';
 import { PWAInstallButton } from '../components/PWAInstallButton';
 import { useFia } from '../store/FiaContext';
-import { ACADEMIC_TRACKS, type AcademicTrackId } from '../types/models';
+import {
+  ACADEMIC_TRACKS,
+  type AcademicTrackId,
+  detectDepartmentFromRegNo,
+} from '../types/models';
 
 export const StudentLoginScreen: React.FC = () => {
   const {
@@ -421,14 +425,27 @@ export const StudentLoginScreen: React.FC = () => {
                   type="text"
                   value={regNo}
                   onChange={(e) => {
-                    setRegNo(e.target.value.toUpperCase());
+                    const next = e.target.value.toUpperCase();
+                    setRegNo(next);
                     setErrorMsg(null);
+                    const detectedDept = detectDepartmentFromRegNo(next);
+                    if (detectedDept === 'ISLAMIC_STUDIES' && selectedTrackId.startsWith('AL_')) {
+                      setSelectedTrackId('IS_GENERAL');
+                    } else if (
+                      detectedDept === 'ARABIC_LANGUAGE' &&
+                      selectedTrackId.startsWith('IS_')
+                    ) {
+                      setSelectedTrackId('AL_GENERAL');
+                    }
                   }}
-                  placeholder="SEU/IS/22/IC/000"
+                  placeholder="SEU/IS/22/IC/000 or SEU/IS/22/AL/000"
                   data-testid="login_regno_input"
                   className="w-full rounded-xl border border-[#E5E0D5] bg-white py-2.5 pl-10 pr-3 font-mono text-sm text-[#111827] focus:border-[#064E3B] focus:outline-none"
                 />
               </div>
+              <p className="mt-1 text-[11px] font-mono text-[#6B7280]">
+                IC = Islamic Studies (SEU/IS/22/IC/000) · AL = Arabic Language (SEU/IS/22/AL/000)
+              </p>
             </div>
 
             {modeTab === 'signup' && (

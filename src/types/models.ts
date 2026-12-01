@@ -368,7 +368,14 @@ export type StudentLoginResult =
 
 export type VoteResult = 'SUCCESS' | 'ALREADY_VOTED' | 'INVALID_REG_NO';
 
-export const REG_NO_REGEX = /^SEU\/(IS|AL)\/22\/([A-Z]{2,4}\/)?\d{3,4}$/;
+export const REG_NO_REGEX = /^SEU\/IS\/22\/(IC|AL)\/\d{3,4}$/;
+
+export function detectDepartmentFromRegNo(regNo: string): DepartmentId | null {
+  const upper = regNo.trim().toUpperCase();
+  if (/^SEU\/IS\/22\/IC\//.test(upper)) return 'ISLAMIC_STUDIES';
+  if (/^SEU\/IS\/22\/AL\//.test(upper)) return 'ARABIC_LANGUAGE';
+  return null;
+}
 
 export function getDepartmentTitle(deptId: DepartmentId, lang: AppLanguage): string {
   const dept = DEPARTMENTS.find((d) => d.id === deptId) ?? DEPARTMENTS[0];
