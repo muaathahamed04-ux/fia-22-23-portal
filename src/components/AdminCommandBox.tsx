@@ -10,9 +10,11 @@ import {
 import { SafeImage } from './CommonComponents';
 import { useFia } from '../store/FiaContext';
 import {
+  ACADEMIC_TRACKS,
   type AcademicTrackId,
   getTrackById,
 } from '../types/models';
+import { analyzeCommandForStaticHost } from '../utils/adminCommandParser';
 import { resizeImageFileToDataUrl } from '../utils/imageUtils';
 
 export type CommandTargetSection =
@@ -49,6 +51,48 @@ export interface AdminCommandPlan {
   category: string;
   pollOptions: Array<{ id: string; textEn: string; textTa: string }>;
 }
+
+const SECTION_CHOICES: Array<{
+  id: CommandTargetSection;
+  labelEn: string;
+  labelTa: string;
+}> = [
+  {
+    id: 'ANNOUNCEMENT',
+    labelEn: 'Pinned Announcements (Home)',
+    labelTa: 'முக்கிய அறிவிப்புகள் (முகப்பு)',
+  },
+  {
+    id: 'POLL',
+    labelEn: 'Batch Polls (Home)',
+    labelTa: 'மாணவர் வாக்கெடுப்பு (Polls)',
+  },
+  {
+    id: 'TIMETABLE',
+    labelEn: 'Official Timetable (Today)',
+    labelTa: 'பீட நேர அட்டவணை (Timetable)',
+  },
+  {
+    id: 'TRACK_UPDATE',
+    labelEn: 'Track Updates (Leads Hub)',
+    labelTa: 'பிரிவு அறிவிப்புகள் (Leads Hub)',
+  },
+  {
+    id: 'NOTE',
+    labelEn: 'Notes Hub (Study Materials)',
+    labelTa: 'நோட்ஸ் தளம் (Notes Hub)',
+  },
+  {
+    id: 'BAITHUL_MAAL',
+    labelEn: 'Baithul Maal Ledger',
+    labelTa: 'பைத்துல் மால் நிதியப் பதிவேடு',
+  },
+  {
+    id: 'BRANDING',
+    labelEn: 'Portal Title & Banner',
+    labelTa: 'தளத் தலைப்பு & பேனர்',
+  },
+];
 
 const EXAMPLE_COMMANDS = [
   {
@@ -99,49 +143,51 @@ export const AdminCommandBox: React.FC = () => {
     setErrorMsg(null);
     setPlan(null);
 
-    const callEndpoint = async (url: string) => {
-      const response = await fetch(url, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ command: trimmed, language }),
-      });
-      const contentType = response.headers.get('content-type') || '';
-      if (!contentType.includes('application/json')) {
-        throw new Error(`STATIC_HOST_${response.status}`);
-      }
-      const payload = (await response.json()) as {
-        plan?: AdminCommandPlan;
-        error?: string;
-      };
-      if (!response.ok || !payload.plan) {
-        throw new Error(payload.error || strings.commandErrorGeneric);
-      }
-      return payload.plan;
-    };
-
     try {
-      let nextPlan: AdminCommandPlan;
-      try {
-        nextPlan = await callEndpoint('/api/admin-command');
-      } catch (localErr) {
-        const msg = localErr instanceof Error ? localErr.message : '';
-        const isStaticMissingRoute =
-          msg.startsWith('STATIC_HOST_') || msg.includes('Failed to fetch');
-        if (!isStaticMissingRoute) {
-          throw localErr;
-        }
-        const remoteUrl =
-          import.meta.env.VITE_AI_API_URL ||
-          'https://ais-pre-ptnddxhsierizivfk5jwuq-514725183523.asia-northeast1.run.app/api/admin-command';
+      const apiBase = import.meta.env.VITE_AI_API_URL?.trim();
+      const endpoint = apiBase
+        ? `${apiBase.replace(/\/$/, '')}/api/admin-command`
+        : '/api/admin-command';
+
+      let nextPlan: AdminCommandPlan | null = null;
+
+      // On file:// / Capacitor / GitHub Pages static hosts, try server endpoint only over http(s)
+      if (window.location.protocol.startsWith('http')) {
         try {
-          nextPlan = await callEndpoint(remoteUrl);
-        } catch {
-          throw new Error(
-            language === 'ta'
-              ? 'இந்த GitHub Pages இணைப்பில் AI server நேரடியாக இல்லை. AI Command Box பயன்படுத்த AI Studio App URL-ஐத் திறக்கவும் அல்லது AI Studio-வில் "Share App" இயக்கியுள்ளதா எனப் பார்க்கவும்.'
-              : 'AI server route is not hosted on static GitHub Pages. Open the Shared App URL directly or ensure the AI Studio App is shared/deployed.'
-          );
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ command: trimmed, language }),
+          });
+          const contentType = response.headers.get('content-type') || '';
+
+          if (contentType.includes('application/json')) {
+            const payload = (await response.json()) as {
+              plan?: AdminCommandPlan;
+              error?: string;
+            };
+            if (!response.ok || !payload.plan) {
+              throw new Error(payload.error || strings.commandErrorGeneric);
+            }
+            nextPlan = payload.plan;
+          }
+          // Non-JSON / 404 HTML response means static hosting (e.g. GitHub Pages) -> seamless local mode below
+        } catch (err) {
+          // Propagate real server/API errors when JSON endpoint existed; otherwise fall through on static host network/404
+          const msg = err instanceof Error ? err.message : '';
+          if (
+            msg &&
+            !msg.includes('Failed to fetch') &&
+            !msg.includes('NetworkError') &&
+            !msg.includes('Load failed')
+          ) {
+            throw err;
+          }
         }
+      }
+
+      if (!nextPlan) {
+        nextPlan = await analyzeCommandForStaticHost(trimmed);
       }
 
       setPlan(nextPlan);
@@ -167,6 +213,27 @@ export const AdminCommandBox: React.FC = () => {
     }
   };
 
+  const handleSectionChange = (section: CommandTargetSection) => {
+    const meta = SECTION_CHOICES.find((c) => c.id === section);
+    setPlan((prev) =>
+      prev
+        ? {
+            ...prev,
+            targetSection: section,
+            targetLabelEn: meta?.labelEn ?? section,
+            targetLabelTa: meta?.labelTa ?? section,
+            pollOptions:
+              section === 'POLL' && prev.pollOptions.length < 2
+                ? [
+                    { id: `opt_${Date.now()}_1`, textEn: 'Yes', textTa: 'ஆம்' },
+                    { id: `opt_${Date.now()}_2`, textEn: 'No', textTa: 'இல்லை' },
+                  ]
+                : prev.pollOptions,
+          }
+        : prev
+    );
+  };
+
   const handleApproveAndApply = () => {
     if (!plan) return;
     const validTrack: AcademicTrackId = getTrackById(plan.trackId).id;
@@ -187,9 +254,18 @@ export const AdminCommandBox: React.FC = () => {
       }
 
       case 'POLL': {
-        const opts =
-          plan.pollOptions.length >= 2
-            ? plan.pollOptions.slice(0, 6)
+        const opts = plan.pollOptions
+          .map((o, idx) => ({
+            id: o.id || `opt_${idx + 1}`,
+            textEn: o.textEn.trim() || o.textTa.trim(),
+            textTa: o.textTa.trim() || o.textEn.trim(),
+          }))
+          .filter((o) => o.textEn && o.textTa)
+          .slice(0, 6);
+
+        const finalOpts =
+          opts.length >= 2
+            ? opts
             : [
                 { id: 'opt_1', textEn: 'Yes', textTa: 'ஆம்' },
                 { id: 'opt_2', textEn: 'No', textTa: 'இல்லை' },
@@ -197,7 +273,7 @@ export const AdminCommandBox: React.FC = () => {
         savePoll({
           questionEn: plan.titleEn || plan.titleTa || 'Batch Poll',
           questionTa: plan.titleTa || plan.titleEn || 'மாணவர் வாக்கெடுப்பு',
-          options: opts,
+          options: finalOpts,
           isOpen: true,
           createdAtMillis: Date.now(),
         });
@@ -207,8 +283,8 @@ export const AdminCommandBox: React.FC = () => {
       case 'TIMETABLE': {
         saveTimetableSlot({
           dayOfWeek: 'Today',
-          startTime: plan.startTime || '08:30 AM',
-          endTime: plan.endTime || '10:30 AM',
+          startTime: plan.startTime || '09:00 AM',
+          endTime: plan.endTime || '11:00 AM',
           subjectCode: plan.subjectCode || 'IBM 22013',
           subjectTitleEn: plan.titleEn || plan.subjectName || 'Lecture Session',
           subjectTitleTa: plan.titleTa || plan.titleEn || 'விரிவுரை',
@@ -415,18 +491,59 @@ export const AdminCommandBox: React.FC = () => {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
-            <div className="rounded-xl border border-[#E5E0D5] bg-white p-3 space-y-1">
-              <div className="font-semibold text-[#6B7280]">
+            <div className="rounded-xl border border-[#E5E0D5] bg-white p-3 space-y-1.5">
+              <label className="block font-semibold text-[#6B7280]">
                 {strings.commandWhereLabel}
-              </div>
-              <div className="font-bold text-[#064E3B]">
-                {plan.targetLabelTa} · {plan.targetLabelEn}
-              </div>
-              {plan.trackId && (
-                <div className="font-mono text-[11px] text-[#B45309]">
-                  Track: {getTrackById(plan.trackId).code}
-                  {plan.subjectCode ? ` · ${plan.subjectCode}` : ''}
-                </div>
+              </label>
+              <select
+                value={plan.targetSection}
+                onChange={(e) =>
+                  handleSectionChange(e.target.value as CommandTargetSection)
+                }
+                className="w-full rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1.5 text-xs font-bold text-[#064E3B] focus:border-[#064E3B] focus:outline-none"
+              >
+                {SECTION_CHOICES.map((choice) => (
+                  <option key={choice.id} value={choice.id}>
+                    {language === 'ta' ? choice.labelTa : choice.labelEn}
+                  </option>
+                ))}
+              </select>
+
+              {(plan.targetSection === 'TIMETABLE' ||
+                plan.targetSection === 'TRACK_UPDATE' ||
+                plan.targetSection === 'NOTE') && (
+                <select
+                  value={getTrackById(plan.trackId).id}
+                  onChange={(e) =>
+                    setPlan((prev) =>
+                      prev ? { ...prev, trackId: e.target.value } : prev
+                    )
+                  }
+                  className="w-full rounded-lg border border-[#E5E0D5] bg-white px-2.5 py-1 text-[11px] font-mono font-semibold text-[#B45309] focus:border-[#064E3B] focus:outline-none"
+                >
+                  {ACADEMIC_TRACKS.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {t.code} · {language === 'ta' ? t.nameTa : t.nameEn}
+                    </option>
+                  ))}
+                </select>
+              )}
+
+              {(plan.targetSection === 'ANNOUNCEMENT' ||
+                plan.targetSection === 'TRACK_UPDATE') && (
+                <label className="flex items-center gap-2 pt-1 text-[11px] font-semibold text-[#111827] cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={plan.isUrgent}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev ? { ...prev, isUrgent: e.target.checked } : prev
+                      )
+                    }
+                    className="h-3.5 w-3.5 accent-[#064E3B]"
+                  />
+                  <span>{strings.markUrgentLabel}</span>
+                </label>
               )}
             </div>
 
@@ -437,17 +554,13 @@ export const AdminCommandBox: React.FC = () => {
               <div className="font-medium text-[#111827] leading-relaxed">
                 {language === 'ta' ? plan.actionSummaryTa : plan.actionSummaryEn}
               </div>
+              {(plan.reasoningTa || plan.reasoningEn) && (
+                <div className="pt-1 text-[11px] text-[#4B5563]">
+                  {language === 'ta' ? plan.reasoningTa : plan.reasoningEn}
+                </div>
+              )}
             </div>
           </div>
-
-          {(plan.reasoningTa || plan.reasoningEn) && (
-            <div className="rounded-xl border border-[#E5E0D5] bg-white/90 px-3 py-2 text-xs text-[#4B5563]">
-              <span className="font-semibold text-[#111827]">
-                {strings.commandReasoningLabel}:{' '}
-              </span>
-              {language === 'ta' ? plan.reasoningTa : plan.reasoningEn}
-            </div>
-          )}
 
           {/* Editable Easy English & Tamil Draft Preview */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -465,7 +578,11 @@ export const AdminCommandBox: React.FC = () => {
                 }
                 className="w-full rounded-lg border border-[#E5E0D5] px-2.5 py-1.5 text-xs font-bold text-[#111827] focus:border-[#064E3B] focus:outline-none"
               />
-              {(plan.bodyEn || plan.targetSection === 'ANNOUNCEMENT' || plan.targetSection === 'TRACK_UPDATE' || plan.targetSection === 'NOTE') && (
+              {(plan.bodyEn ||
+                plan.targetSection === 'ANNOUNCEMENT' ||
+                plan.targetSection === 'TRACK_UPDATE' ||
+                plan.targetSection === 'NOTE' ||
+                plan.targetSection === 'BRANDING') && (
                 <textarea
                   rows={2}
                   value={plan.bodyEn}
@@ -478,13 +595,88 @@ export const AdminCommandBox: React.FC = () => {
                 />
               )}
               {plan.targetSection === 'TIMETABLE' && (
-                <div className="font-mono text-[11px] text-[#4B5563]">
-                  {plan.startTime} – {plan.endTime} · {plan.lecturer} · {plan.hallOrZoom}
+                <div className="grid grid-cols-2 gap-1.5 pt-1">
+                  <input
+                    type="text"
+                    value={plan.subjectCode}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev
+                          ? { ...prev, subjectCode: e.target.value.toUpperCase() }
+                          : prev
+                      )
+                    }
+                    placeholder="IBM 22013"
+                    className="rounded-lg border border-[#E5E0D5] px-2 py-1 font-mono text-[11px]"
+                  />
+                  <input
+                    type="text"
+                    value={plan.hallOrZoom}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev ? { ...prev, hallOrZoom: e.target.value } : prev
+                      )
+                    }
+                    placeholder="Hall 01"
+                    className="rounded-lg border border-[#E5E0D5] px-2 py-1 text-[11px]"
+                  />
+                  <input
+                    type="text"
+                    value={plan.startTime}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev ? { ...prev, startTime: e.target.value } : prev
+                      )
+                    }
+                    placeholder="09:00 AM"
+                    className="rounded-lg border border-[#E5E0D5] px-2 py-1 font-mono text-[11px]"
+                  />
+                  <input
+                    type="text"
+                    value={plan.endTime}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev ? { ...prev, endTime: e.target.value } : prev
+                      )
+                    }
+                    placeholder="11:00 AM"
+                    className="rounded-lg border border-[#E5E0D5] px-2 py-1 font-mono text-[11px]"
+                  />
                 </div>
               )}
               {plan.targetSection === 'BAITHUL_MAAL' && (
-                <div className="font-mono text-[11px] font-bold text-[#064E3B]">
-                  {plan.isUrgent ? 'Income (+)' : 'Expense (-)'} · LKR {plan.amountLkr.toLocaleString()} · {plan.category}
+                <div className="flex items-center gap-2 pt-1">
+                  <input
+                    type="text"
+                    inputMode="numeric"
+                    value={plan.amountLkr.toString()}
+                    onChange={(e) =>
+                      setPlan((prev) =>
+                        prev
+                          ? {
+                              ...prev,
+                              amountLkr:
+                                Number.parseInt(
+                                  e.target.value.replace(/\D/g, ''),
+                                  10
+                                ) || 0,
+                            }
+                          : prev
+                      )
+                    }
+                    className="w-28 rounded-lg border border-[#E5E0D5] px-2 py-1 font-mono text-[11px] font-bold"
+                  />
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setPlan((prev) =>
+                        prev ? { ...prev, isUrgent: !prev.isUrgent } : prev
+                      )
+                    }
+                    className="rounded-lg border border-[#E5E0D5] bg-[#FAF9F6] px-2.5 py-1 text-[11px] font-bold text-[#064E3B]"
+                  >
+                    {plan.isUrgent ? 'Income (+)' : 'Expense (-)'}
+                  </button>
                 </div>
               )}
             </div>
@@ -503,7 +695,10 @@ export const AdminCommandBox: React.FC = () => {
                 }
                 className="w-full rounded-lg border border-[#E5E0D5] px-2.5 py-1.5 text-xs font-bold text-[#111827] focus:border-[#064E3B] focus:outline-none"
               />
-              {(plan.bodyTa || plan.targetSection === 'ANNOUNCEMENT' || plan.targetSection === 'TRACK_UPDATE') && (
+              {(plan.bodyTa ||
+                plan.targetSection === 'ANNOUNCEMENT' ||
+                plan.targetSection === 'TRACK_UPDATE' ||
+                plan.targetSection === 'BRANDING') && (
                 <textarea
                   rows={2}
                   value={plan.bodyTa}
@@ -516,13 +711,45 @@ export const AdminCommandBox: React.FC = () => {
                 />
               )}
               {plan.targetSection === 'POLL' && plan.pollOptions.length > 0 && (
-                <div className="space-y-1 pt-1">
+                <div className="space-y-1.5 pt-1">
                   {plan.pollOptions.map((opt, idx) => (
-                    <div
-                      key={opt.id}
-                      className="rounded-lg bg-[#FAF9F6] px-2.5 py-1 text-[11px] text-[#111827]"
-                    >
-                      {idx + 1}. {opt.textEn} / {opt.textTa}
+                    <div key={opt.id} className="grid grid-cols-2 gap-1.5">
+                      <input
+                        type="text"
+                        value={opt.textEn}
+                        onChange={(e) =>
+                          setPlan((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  pollOptions: prev.pollOptions.map((o, i) =>
+                                    i === idx ? { ...o, textEn: e.target.value } : o
+                                  ),
+                                }
+                              : prev
+                          )
+                        }
+                        placeholder={`Option ${idx + 1} (EN)`}
+                        className="rounded-lg border border-[#E5E0D5] px-2 py-1 text-[11px]"
+                      />
+                      <input
+                        type="text"
+                        value={opt.textTa}
+                        onChange={(e) =>
+                          setPlan((prev) =>
+                            prev
+                              ? {
+                                  ...prev,
+                                  pollOptions: prev.pollOptions.map((o, i) =>
+                                    i === idx ? { ...o, textTa: e.target.value } : o
+                                  ),
+                                }
+                              : prev
+                          )
+                        }
+                        placeholder={`தேர்வு ${idx + 1} (TA)`}
+                        className="rounded-lg border border-[#E5E0D5] px-2 py-1 text-[11px]"
+                      />
                     </div>
                   ))}
                 </div>
