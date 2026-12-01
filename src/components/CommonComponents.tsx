@@ -78,12 +78,12 @@ export const LanguageTogglePill: React.FC<{
       onClick={onToggle}
       data-testid="language_toggle_button"
       aria-label="Toggle language"
-      className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#F59E0B]/65 bg-[#064E3B] p-1 transition-colors hover:border-[#F59E0B] focus-visible:outline-2 focus-visible:outline-[#F59E0B]"
+      className="inline-flex h-9 shrink-0 items-center rounded-full border border-[#E9B44C]/55 bg-[#123C59] p-1 transition-colors hover:border-[#E9B44C] focus-visible:outline-2 focus-visible:outline-[#E9B44C]"
     >
       <span
         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
           tamilSelected
-            ? 'bg-[#F59E0B] text-[#022C22]'
+            ? 'bg-[#E9B44C] text-[#081C2E]'
             : 'text-white/85 hover:text-white'
         }`}
       >
@@ -92,7 +92,7 @@ export const LanguageTogglePill: React.FC<{
       <span
         className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap transition-colors ${
           !tamilSelected
-            ? 'bg-[#F59E0B] text-[#022C22]'
+            ? 'bg-[#E9B44C] text-[#081C2E]'
             : 'text-white/85 hover:text-white'
         }`}
       >
@@ -138,19 +138,19 @@ export const FiaTopHeader: React.FC<{
   ];
 
   return (
-    <header className="sticky top-0 z-30 w-full bg-[#022C22] text-white shadow-md">
+    <header className="sticky top-0 z-30 w-full border-b border-white/10 bg-[#0B253A]/95 text-white backdrop-blur-md shadow-sm">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-2.5 sm:px-6">
         {/* Zone 1: Brand Emblem & Wordmark */}
         <button
           type="button"
           onClick={() => onSelectTab('HOME')}
-          className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-[#F59E0B] rounded-lg"
+          className="flex min-w-0 items-center gap-2.5 text-left focus-visible:outline-2 focus-visible:outline-[#E9B44C] rounded-lg"
         >
           <SafeImage
             src={portalSettings.logoDataUrl}
             alt={portalSettings.brandWordmark}
             fallbackText="FIA"
-            className="h-9 w-9 shrink-0 rounded-full border-[1.5px] border-[#F59E0B] object-cover"
+            className="h-9 w-9 shrink-0 rounded-full border-[1.5px] border-[#E9B44C] object-cover"
           />
           <div className="min-w-0">
             <div
@@ -180,9 +180,9 @@ export const FiaTopHeader: React.FC<{
                 key={item.id}
                 type="button"
                 onClick={() => onSelectTab(item.id)}
-                className={`whitespace-nowrap shrink-0 rounded-lg px-3 py-1.5 text-sm font-semibold transition-colors ${
+                className={`whitespace-nowrap shrink-0 rounded-lg px-3.5 py-1.5 text-sm font-semibold transition-colors ${
                   active
-                    ? 'bg-[#064E3B] text-[#FDE68A] border border-[#F59E0B]/40'
+                    ? 'bg-[#123C59] text-[#FDE68A] border border-[#E9B44C]/45'
                     : 'text-white/80 hover:bg-white/10 hover:text-white'
                 }`}
               >
@@ -216,7 +216,7 @@ export const FiaTopHeader: React.FC<{
               aria-label={strings.adminTitle}
               data-testid="header_admin_button"
               className={`inline-flex h-10 w-10 items-center justify-center rounded-lg hover:bg-white/10 transition-colors ${
-                isAdminUnlocked ? 'text-[#F59E0B]' : 'text-white/85'
+                isAdminUnlocked ? 'text-[#E9B44C]' : 'text-white/85'
               }`}
             >
               <ShieldCheck className="h-5 w-5" />
@@ -261,7 +261,7 @@ export const FiaBottomBar: React.FC<{
   return (
     <nav
       aria-label="Mobile bottom navigation"
-      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E5E0D5] bg-white/95 backdrop-blur-sm md:hidden"
+      className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E4E0D5] bg-white/95 backdrop-blur-md md:hidden"
     >
       <div className="mx-auto grid max-w-md grid-cols-5">
         {items.map(({ tab, label, icon: Icon }) => {
@@ -272,18 +272,18 @@ export const FiaBottomBar: React.FC<{
               type="button"
               onClick={() => onSelectTab(tab)}
               data-testid={`nav_tab_${tab.toLowerCase()}`}
-              className="flex flex-col items-center justify-center gap-1 py-2 px-1 transition-colors"
+              className="flex min-h-[56px] flex-col items-center justify-center gap-1 py-1.5 px-1 transition-colors"
             >
               <span
-                className={`inline-flex items-center justify-center rounded-full px-3 py-1 transition-colors ${
-                  selected ? 'bg-[#FEF3C7] text-[#064E3B]' : 'text-[#4B5563]'
+                className={`inline-flex items-center justify-center rounded-xl px-3 py-1 transition-colors ${
+                  selected ? 'bg-[#0B253A] text-[#FDE68A]' : 'text-[#4B5563]'
                 }`}
               >
-                <Icon className="h-5 w-5" />
+                <Icon className="h-4 w-4" />
               </span>
               <span
                 className={`max-w-full truncate text-[10.5px] font-semibold ${
-                  selected ? 'text-[#064E3B]' : 'text-[#4B5563]'
+                  selected ? 'text-[#0B253A]' : 'text-[#4B5563]'
                 }`}
               >
                 {label}
@@ -303,13 +303,11 @@ export const TrackBadge: React.FC<{
   const isSpecial = track.degreeType === 'SPECIAL';
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 font-mono text-[10.5px] font-bold ${
-        isSpecial
-          ? 'bg-[#FEF3C7] text-[#B45309]'
-          : 'bg-[#D1FAE5] text-[#064E3B]'
+      className={`inline-flex items-center whitespace-nowrap font-mono text-[11px] font-bold ${
+        isSpecial ? 'text-[#B45309]' : 'text-[#0E7490]'
       }`}
     >
-      {track.code} • {getDegreeTypeTitle(track.degreeType, language)}
+      {track.code} · {getDegreeTypeTitle(track.degreeType, language)}
     </span>
   );
 };
@@ -339,9 +337,9 @@ export const DepartmentTrackFilterCard: React.FC<{
   const specialTracks = getTracksForDepartmentAndDegree(activeDept, 'SPECIAL');
 
   return (
-    <div className="rounded-2xl border border-[#E5E0D5] bg-white p-4 shadow-xs space-y-3">
+    <div className="rounded-2xl border border-[#E4E0D5] bg-white p-4 space-y-3">
       <div className="flex items-center gap-2">
-        <SlidersHorizontal className="h-4 w-4 text-[#D97706]" />
+        <SlidersHorizontal className="h-4 w-4 text-[#0E7490]" />
         <h3 className="text-sm font-semibold text-[#111827]">
           {strings.changeTrackFilter}
         </h3>
@@ -356,8 +354,8 @@ export const DepartmentTrackFilterCard: React.FC<{
             data-testid="filter_dept_all"
             className={`whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
               selectedDepartment === null
-                ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#F3F1EC]'
+                ? 'border-[#0B253A] bg-[#0B253A] text-white'
+                : 'border-[#E4E0D5] bg-[#F7F6F2] text-[#4B5563] hover:bg-[#EFECE4]'
             }`}
           >
             {strings.allLabel}
@@ -373,8 +371,8 @@ export const DepartmentTrackFilterCard: React.FC<{
               data-testid={`filter_dept_${dept.shortCode.toLowerCase()}`}
               className={`whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                  : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#F3F1EC]'
+                  ? 'border-[#0B253A] bg-[#0B253A] text-white'
+                  : 'border-[#E4E0D5] bg-[#F7F6F2] text-[#4B5563] hover:bg-[#EFECE4]'
               }`}
             >
               {getDepartmentTitle(dept.id, language)}
@@ -391,8 +389,8 @@ export const DepartmentTrackFilterCard: React.FC<{
             onClick={() => onSelectDegreeType(null)}
             className={`whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
               selectedDegreeType === null
-                ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#F3F1EC]'
+                ? 'border-[#0E7490] bg-[#0E7490] text-white'
+                : 'border-[#E4E0D5] bg-[#F7F6F2] text-[#4B5563] hover:bg-[#EFECE4]'
             }`}
           >
             {strings.degreeTypeLabel}: {strings.allLabel}
@@ -408,8 +406,8 @@ export const DepartmentTrackFilterCard: React.FC<{
               data-testid={`filter_degree_${degree.id.toLowerCase()}`}
               className={`whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                 active
-                  ? 'border-[#064E3B] bg-[#064E3B] text-white'
-                  : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#F3F1EC]'
+                  ? 'border-[#0E7490] bg-[#0E7490] text-white'
+                  : 'border-[#E4E0D5] bg-[#F7F6F2] text-[#4B5563] hover:bg-[#EFECE4]'
               }`}
             >
               {getDegreeTypeTitle(degree.id, language)}
@@ -436,8 +434,8 @@ export const DepartmentTrackFilterCard: React.FC<{
                   data-testid={`filter_track_${track.code.toLowerCase()}`}
                   className={`whitespace-nowrap shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                     active
-                      ? 'border-[#D97706] bg-[#D97706] text-white'
-                      : 'border-[#E5E0D5] bg-[#FAF9F6] text-[#4B5563] hover:bg-[#FEF3C7]/60'
+                      ? 'border-[#C88A1E] bg-[#C88A1E] text-white'
+                      : 'border-[#E4E0D5] bg-[#F7F6F2] text-[#4B5563] hover:bg-[#FFF8E7]'
                   }`}
                 >
                   {getTrackTitle(track, language)}

@@ -1,19 +1,26 @@
 import React, { useMemo, useState } from 'react';
 import {
-  ArrowRight,
+  ArrowUpRight,
   BarChart3,
+  BookOpen,
   Calculator,
   CalendarOff,
   CheckCircle2,
+  ChevronDown,
   Clock,
+  Expand,
   GraduationCap,
   MapPin,
   Megaphone,
   Pencil,
   Plus,
+  SlidersHorizontal,
   Trash2,
   User,
+  Users,
   Video,
+  Vote,
+  Wallet,
 } from 'lucide-react';
 import {
   DepartmentTrackFilterCard,
@@ -26,6 +33,7 @@ import { useFia } from '../store/FiaContext';
 import {
   type AcademicTrackId,
   type TimetableEntry,
+  formatLkr,
   getDepartmentTitle,
   getTrackById,
   getTrackTitle,
@@ -44,6 +52,10 @@ export const HomeScreen: React.FC = () => {
     alerts,
     polls,
     pollVotes,
+    sharedNotes,
+    leads,
+    currentBalanceLkr,
+    isVotingOpen,
     calculatedGpa,
     totalGpaCredits,
     officialTimetable,
@@ -54,12 +66,18 @@ export const HomeScreen: React.FC = () => {
     saveTimetableSlot,
     deleteTimetableSlot,
     castPollVote,
+    selectTab,
     openSecondary,
   } = useFia();
 
   const [timetableTab, setTimetableTab] = useState<'official' | 'personal'>('official');
+  const [showTrackFilter, setShowTrackFilter] = useState(false);
   const [showSlotDialog, setShowSlotDialog] = useState(false);
   const [editingSlot, setEditingSlot] = useState<TimetableEntry | null>(null);
+  const [lightboxImage, setLightboxImage] = useState<{
+    src: string;
+    title: string;
+  } | null>(null);
 
   const officialClasses = useMemo(() => {
     return officialTimetable.filter((entry) => {
@@ -82,12 +100,34 @@ export const HomeScreen: React.FC = () => {
   const displayedSlots =
     timetableTab === 'official' ? officialClasses : myPersonalTimetable;
 
+  const myTrackMeta = currentStudent ? getTrackById(currentStudent.trackId) : null;
+
+  const handleApplyMyTrack = () => {
+    if (!myTrackMeta) {
+      selectDepartment(null);
+      return;
+    }
+    selectDepartment(myTrackMeta.department);
+    selectDegreeType(myTrackMeta.degreeType);
+    if (myTrackMeta.degreeType === 'SPECIAL') {
+      selectTrack(myTrackMeta.id);
+    } else {
+      selectTrack(myTrackMeta.id);
+    }
+  };
+
+  const handleOpenTrackSwitch = () => {
+    setShowTrackFilter(true);
+    const el = document.getElementById('home-timetable-section');
+    el?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+
   return (
     <div className="space-y-7">
-      {/* 1. FIRST AT TOP: Premium Institutional University, Faculty & Student Identity Banner */}
+      {/* 1. FIRST AT TOP: Royal Sapphire & Saffron Institutional + Student Identity Hero */}
       <section
         data-testid="home_hero_banner"
-        className="relative overflow-hidden rounded-3xl border border-[#F59E0B]/30 bg-[#022C22] shadow-md"
+        className="relative overflow-hidden rounded-3xl border border-[#E9B44C]/35 bg-[#0B253A] shadow-sm"
       >
         <SafeImage
           src={portalSettings.heroImageDataUrl}
@@ -96,15 +136,16 @@ export const HomeScreen: React.FC = () => {
               ? portalSettings.universityNameTa
               : portalSettings.universityNameEn
           }
-          className="absolute inset-0 h-full w-full object-cover"
+          className="absolute inset-0 h-full w-full object-cover opacity-35"
         />
-        <div className="absolute inset-0 bg-gradient-to-br from-[#022C22]/96 via-[#064E3B]/86 to-[#022C22]/78" />
+        <div className="absolute inset-0 bg-gradient-to-br from-[#081C2E]/96 via-[#0B253A]/90 to-[#164E63]/82" />
+        <div className="fia-hero-lattice absolute inset-0 opacity-65 pointer-events-none" />
 
         <div className="relative p-5 sm:p-7 space-y-5">
-          {/* Top Editorial University Line + Crest */}
+          {/* University Line + Editorial Faculty Headline + Crest */}
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0 space-y-1.5">
-              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold tracking-wide text-[#FDE68A]">
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs font-semibold tracking-wide text-[#F3D58D]">
                 <span>
                   {language === 'ta'
                     ? portalSettings.universityNameTa
@@ -132,21 +173,21 @@ export const HomeScreen: React.FC = () => {
               src={portalSettings.logoDataUrl}
               alt={portalSettings.brandWordmark}
               fallbackText="FIA"
-              className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-[#F59E0B]/80 object-cover shadow-sm"
+              className="h-12 w-12 sm:h-14 sm:w-14 shrink-0 rounded-full border-2 border-[#E9B44C]/85 object-cover shadow-sm"
             />
           </div>
 
-          {/* Student Name, Registration Number & Selected Track Inset Bar */}
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 rounded-2xl border border-white/15 bg-black/25 px-4 py-3 backdrop-blur-sm">
+          {/* Clean Hairline-Separated Student Identity & Track Control Strip */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-white/15 pt-4">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#F59E0B]/20 text-[#FDE68A]">
-                <User className="h-4 w-4" />
+              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#E9B44C]/20 text-[#FDE68A]">
+                <User className="h-4.5 w-4.5" />
               </div>
               <div className="min-w-0">
-                <div className="truncate text-sm font-bold text-white">
+                <div className="truncate text-sm sm:text-base font-bold text-white">
                   {currentStudent ? currentStudent.name : portalSettings.brandWordmark}
                 </div>
-                <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#FDE68A] font-mono tabular-nums">
+                <div className="flex flex-wrap items-center gap-x-2 text-xs text-[#F3D58D] font-mono tabular-nums">
                   <span>{currentStudent ? currentStudent.regNo : 'FIA 22/23'}</span>
                   {currentStudent?.hometown && (
                     <>
@@ -160,28 +201,163 @@ export const HomeScreen: React.FC = () => {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 border-t border-white/10 pt-2 sm:border-t-0 sm:border-l sm:pl-4 sm:pt-0 text-xs text-white/90 min-w-0">
-              <GraduationCap className="h-4 w-4 shrink-0 text-[#F59E0B]" />
-              <span className="truncate">
-                {strings.selectedTrackLabel}:{' '}
-                <strong className="font-semibold text-white">{activeTrackLabel}</strong>
-              </span>
+            <div className="flex flex-wrap items-center justify-between sm:justify-end gap-2.5 min-w-0">
+              <div className="flex items-center gap-2 text-xs text-white/90 min-w-0">
+                <GraduationCap className="h-4 w-4 shrink-0 text-[#E9B44C]" />
+                <span className="truncate max-w-[230px] sm:max-w-[260px]">
+                  {strings.selectedTrackLabel}:{' '}
+                  <strong className="font-semibold text-white">{activeTrackLabel}</strong>
+                </span>
+              </div>
+              <button
+                type="button"
+                onClick={handleOpenTrackSwitch}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E9B44C]/45 bg-white/10 px-3 py-1.5 text-xs font-semibold text-[#FDE68A] hover:bg-white/20 transition-colors whitespace-nowrap shrink-0"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{strings.homeSwitchTrackBtn}</span>
+              </button>
             </div>
           </div>
         </div>
       </section>
 
-      {/* 2. Pinned Alerts & Urgent Updates (right below the Hero Banner, with optional photos) */}
+      {/* 2. EASY STUDENT LAUNCHPAD: 4 Colorful 1-Tap Tiles (Simple, Clear, Effortless) */}
+      <section className="space-y-3" aria-label={strings.homeQuickHubTitle}>
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+          {/* Tile 1: GPA Calculator (Burnished Saffron Gold) */}
+          <button
+            type="button"
+            onClick={() => openSecondary('UTILITIES')}
+            data-testid="quick_gpa_btn"
+            className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#E4E0D5] bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#C88A1E]/55 min-h-[112px]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FFF8E7] text-[#B45309]">
+                <Calculator className="h-5 w-5" />
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-[#B45309] transition-colors" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-medium text-[#6B7280] truncate">
+                {strings.gpaCalculatorShort}
+              </div>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums">
+                {calculatedGpa.toFixed(2)}{' '}
+                <span className="text-xs font-semibold text-[#B45309]">
+                  · {totalGpaCredits} Cr
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Tile 2: Batch Notes (Royal Indigo) */}
+          <button
+            type="button"
+            onClick={() => selectTab('NOTES')}
+            data-testid="quick_notes_btn"
+            className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#E4E0D5] bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#4338CA]/50 min-h-[112px]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#EEF2FF] text-[#4338CA]">
+                <BookOpen className="h-5 w-5" />
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-[#4338CA] transition-colors" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-medium text-[#6B7280] truncate">
+                {strings.navNotes} · {strings.homeNotesCardDesc}
+              </div>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums">
+                {sharedNotes.length}{' '}
+                <span className="font-sans text-xs font-semibold text-[#4338CA]">
+                  {strings.navNotes}
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Tile 3: Track Leads & Updates (Persian Teal) */}
+          <button
+            type="button"
+            onClick={() => selectTab('LEADS')}
+            data-testid="quick_leads_btn"
+            className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#E4E0D5] bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#0E7490]/50 min-h-[112px]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#ECFEFF] text-[#0E7490]">
+                <Users className="h-5 w-5" />
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-[#0E7490] transition-colors" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-medium text-[#6B7280] truncate">
+                {strings.navLeads} · {strings.homeLeadsCardDesc}
+              </div>
+              <div className="text-lg font-bold text-[#111827] font-mono tabular-nums">
+                {leads.length}{' '}
+                <span className="font-sans text-xs font-semibold text-[#0E7490]">
+                  {strings.navLeads}
+                </span>
+              </div>
+            </div>
+          </button>
+
+          {/* Tile 4: Baithul Maal Fund (Deep Berry Plum) */}
+          <button
+            type="button"
+            onClick={() => selectTab('BAITHUL_MAAL')}
+            data-testid="quick_fund_btn"
+            className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#E4E0D5] bg-white p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-[#9D174D]/50 min-h-[112px]"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#FDF2F8] text-[#9D174D]">
+                <Wallet className="h-5 w-5" />
+              </div>
+              <ArrowUpRight className="h-4 w-4 text-[#9CA3AF] group-hover:text-[#9D174D] transition-colors" />
+            </div>
+            <div className="space-y-0.5 min-w-0">
+              <div className="text-xs font-medium text-[#6B7280] truncate">
+                {strings.navBaithulMaal} · {strings.homeFundCardDesc}
+              </div>
+              <div className="truncate text-base sm:text-lg font-bold text-[#111827] font-mono tabular-nums">
+                {formatLkr(currentBalanceLkr)}
+              </div>
+            </div>
+          </button>
+        </div>
+
+        {/* Slim Live Election Quick-Jump Strip when voting is open */}
+        {isVotingOpen && (
+          <button
+            type="button"
+            onClick={() => selectTab('ELECTION')}
+            className="flex w-full items-center justify-between gap-3 rounded-2xl border border-[#0E7490]/25 bg-gradient-to-r from-[#ECFEFF] via-white to-[#FFF8E7] px-4 py-3 text-left transition-colors hover:border-[#0E7490]/55"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0E7490] text-white">
+                <Vote className="h-4 w-4" />
+              </div>
+              <span className="truncate text-xs sm:text-sm font-semibold text-[#0B253A]">
+                {strings.homeElectionLiveNotice}
+              </span>
+            </div>
+            <ArrowUpRight className="h-4 w-4 shrink-0 text-[#0E7490]" />
+          </button>
+        )}
+      </section>
+
+      {/* 3. Pinned Alerts & Urgent Updates (Crimson Terracotta for Urgent + Clean Alabaster for Notices) */}
       {alerts.length > 0 && (
         <section className="space-y-3.5" data-testid="home_announcements_section">
-          <div className="flex items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E4E0D5] pb-2.5">
             <div className="flex items-center gap-2">
-              <Megaphone className="h-4 w-4 text-[#D97706]" />
+              <Megaphone className="h-4 w-4 text-[#9F1239]" />
               <h2 className="text-base font-bold text-[#111827]">
                 {strings.pinnedAlertsTitle}
               </h2>
             </div>
-            <span className="text-xs font-medium text-[#6B7280] tabular-nums">
+            <span className="font-mono text-xs font-semibold text-[#6B7280] tabular-nums">
               {alerts.length}
             </span>
           </div>
@@ -195,28 +371,45 @@ export const HomeScreen: React.FC = () => {
                   key={alert.id}
                   className={`overflow-hidden rounded-2xl border flex flex-col transition-colors ${
                     isUrgent
-                      ? 'border-[#064E3B] bg-[#022C22] text-white'
-                      : 'border-[#E5E0D5] bg-white text-[#111827]'
+                      ? 'border-[#881337] bg-gradient-to-br from-[#881337] to-[#6B102E] text-white'
+                      : 'border-[#E4E0D5] bg-white text-[#111827]'
                   }`}
                 >
                   {alert.imageDataUrl && (
-                    <SafeImage
-                      src={alert.imageDataUrl}
-                      alt={titleText}
-                      className="h-48 sm:h-52 w-full object-cover border-b border-black/10"
-                    />
+                    <div className="relative group">
+                      <SafeImage
+                        src={alert.imageDataUrl}
+                        alt={titleText}
+                        className="h-48 sm:h-52 w-full object-cover border-b border-black/10"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setLightboxImage({
+                            src: alert.imageDataUrl!,
+                            title: titleText,
+                          })
+                        }
+                        aria-label={strings.homeViewPhotoLabel}
+                        className="absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[#0B253A]/85 px-2.5 py-1.5 text-[11px] font-semibold text-white backdrop-blur-sm hover:bg-[#0B253A] transition-colors"
+                      >
+                        <Expand className="h-3.5 w-3.5 text-[#FDE68A]" />
+                        <span>{strings.homeViewPhotoLabel}</span>
+                      </button>
+                    </div>
                   )}
+
                   <div className="p-4 sm:p-5 space-y-2 flex-1">
                     <div
                       className={`flex items-center gap-2 text-xs font-semibold ${
-                        isUrgent ? 'text-[#FDE68A]' : 'text-[#047857]'
+                        isUrgent ? 'text-[#FDE68A]' : 'text-[#0E7490]'
                       }`}
                     >
                       <span>{isUrgent ? strings.urgentTag : strings.noticeTag}</span>
                       <span aria-hidden="true">·</span>
                       <span
                         className={`font-mono tabular-nums font-normal ${
-                          isUrgent ? 'text-white/75' : 'text-[#6B7280]'
+                          isUrgent ? 'text-white/80' : 'text-[#6B7280]'
                         }`}
                       >
                         {alert.timestampLabel}
@@ -232,8 +425,8 @@ export const HomeScreen: React.FC = () => {
                     </h3>
 
                     <p
-                      className={`text-xs sm:text-[13px] leading-relaxed whitespace-pre-line ${
-                        isUrgent ? 'text-white/85' : 'text-[#4B5563]'
+                      className={`text-xs sm:text-[13.5px] leading-relaxed whitespace-pre-line ${
+                        isUrgent ? 'text-white/90' : 'text-[#4B5563]'
                       }`}
                     >
                       {language === 'ta' ? alert.messageTa : alert.messageEn}
@@ -246,12 +439,12 @@ export const HomeScreen: React.FC = () => {
         </section>
       )}
 
-      {/* 3. Batch Polls (if Admin created polls) */}
+      {/* 4. Batch Polls (Persian Teal & Royal Indigo Progress Bars) */}
       {polls.length > 0 && (
         <section className="space-y-3.5" data-testid="home_polls_section">
-          <div className="flex items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
+          <div className="flex items-center justify-between gap-3 border-b border-[#E4E0D5] pb-2.5">
             <div className="flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-[#047857]" />
+              <BarChart3 className="h-4 w-4 text-[#0E7490]" />
               <h2 className="text-base font-bold text-[#111827]">
                 {strings.pollsSectionTitle}
               </h2>
@@ -270,12 +463,12 @@ export const HomeScreen: React.FC = () => {
                 <div
                   key={poll.id}
                   data-testid={`home_poll_card_${poll.id}`}
-                  className="rounded-2xl border border-[#E5E0D5] bg-white p-4 sm:p-5 space-y-3.5"
+                  className="rounded-2xl border border-[#E4E0D5] bg-white p-4 sm:p-5 space-y-3.5"
                 >
                   <div className="flex items-center justify-between gap-2 text-xs">
                     <span
                       className={`font-bold ${
-                        poll.isOpen ? 'text-[#047857]' : 'text-[#B91C1C]'
+                        poll.isOpen ? 'text-[#0E7490]' : 'text-[#9F1239]'
                       }`}
                     >
                       {poll.isOpen ? strings.pollOpenBadge : strings.pollClosedBadge}
@@ -306,28 +499,28 @@ export const HomeScreen: React.FC = () => {
                           disabled={!canVote}
                           onClick={() => castPollVote(poll.id, opt.id)}
                           data-testid={`poll_${poll.id}_opt_${opt.id}`}
-                          className={`relative w-full overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
+                          className={`relative w-full min-h-[44px] overflow-hidden rounded-xl border px-3.5 py-2.5 text-left transition-colors ${
                             isChosen
-                              ? 'border-[#064E3B] bg-[#ECFDF5]'
+                              ? 'border-[#0E7490] bg-[#ECFEFF]'
                               : canVote
-                                ? 'border-[#E5E0D5] bg-[#FAF9F6] hover:border-[#047857]'
-                                : 'border-[#E5E0D5] bg-[#FAF9F6]/70 cursor-default'
+                                ? 'border-[#E4E0D5] bg-[#F7F6F2] hover:border-[#0E7490]'
+                                : 'border-[#E4E0D5] bg-[#F7F6F2]/75 cursor-default'
                           }`}
                         >
                           <div
                             className={`absolute inset-y-0 left-0 transition-all duration-300 ${
-                              isChosen ? 'bg-[#047857]/18' : 'bg-[#064E3B]/8'
+                              isChosen ? 'bg-[#0E7490]/18' : 'bg-[#0B253A]/8'
                             }`}
                             style={{ width: `${pct}%` }}
                           />
                           <div className="relative flex items-center justify-between gap-2">
                             <span className="flex items-center gap-1.5 text-xs font-semibold text-[#111827]">
                               {isChosen && (
-                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#047857]" />
+                                <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#0E7490]" />
                               )}
                               <span>{language === 'ta' ? opt.textTa : opt.textEn}</span>
                             </span>
-                            <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-[#064E3B]">
+                            <span className="shrink-0 font-mono text-[11px] font-bold tabular-nums text-[#0B253A]">
                               {pct}% ({optCount})
                             </span>
                           </div>
@@ -337,7 +530,7 @@ export const HomeScreen: React.FC = () => {
                   </div>
 
                   {myVote && (
-                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#047857]">
+                    <div className="flex items-center gap-1.5 text-xs font-semibold text-[#0E7490]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       <span>{strings.pollVotedBadge}</span>
                     </div>
@@ -349,86 +542,109 @@ export const HomeScreen: React.FC = () => {
         </section>
       )}
 
-      {/* 4. Standalone Executive GPA Calculator Card */}
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#E5E0D5] bg-white p-5">
-          <div className="flex items-center gap-4 min-w-0">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ECFDF5] text-[#064E3B]">
-              <Calculator className="h-6 w-6" />
-            </div>
-            <div className="min-w-0 space-y-0.5">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-                <h2 className="text-base font-bold text-[#111827]">
-                  {strings.gpaCalculatorShort}
-                </h2>
-                <span className="font-mono text-xs font-bold tabular-nums text-[#B45309]">
-                  {calculatedGpa.toFixed(2)} GPA · {totalGpaCredits} {strings.creditsLabel}
-                </span>
-              </div>
-              <p className="text-xs text-[#4B5563]">{strings.gpaHomeSubtitle}</p>
-            </div>
-          </div>
-
-          <button
-            type="button"
-            onClick={() => openSecondary('UTILITIES')}
-            data-testid="quick_gpa_btn"
-            className="inline-flex items-center gap-2 rounded-xl bg-[#064E3B] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#047857] transition-colors whitespace-nowrap shrink-0"
-          >
-            <span>{strings.openGpaCalculatorBtn}</span>
-            <ArrowRight className="h-4 w-4 text-[#FDE68A]" />
-          </button>
-        </div>
-      </section>
-
-      {/* 5. Department & Track Filter */}
-      <DepartmentTrackFilterCard
-        language={language}
-        strings={strings}
-        selectedDepartment={selectedDepartment}
-        selectedDegreeType={selectedDegreeType}
-        selectedTrackId={selectedTrackId}
-        allowAll
-        onSelectDepartment={selectDepartment}
-        onSelectDegreeType={selectDegreeType}
-        onSelectTrack={selectTrack}
-      />
-
-      {/* 6. Today's Smart Timetable */}
-      <section className="space-y-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E0D5] pb-2.5">
+      {/* 5. Today's Smart Timetable + Clean On-Demand Track Filter */}
+      <section id="home-timetable-section" className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4E0D5] pb-2.5">
           <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-[#047857]" />
+            <Clock className="h-4 w-4 text-[#0E7490]" />
             <h2 className="text-base font-bold text-[#111827]">
               {strings.todaysTimetableTitle}
             </h2>
           </div>
 
-          {timetableTab === 'personal' && (
-            <button
-              type="button"
-              onClick={() => {
-                setEditingSlot(null);
-                setShowSlotDialog(true);
-              }}
-              data-testid="add_personal_slot_btn"
-              className="inline-flex items-center gap-1.5 rounded-xl bg-[#FEF3C7] px-3.5 py-2 text-xs font-bold text-[#B45309] hover:bg-[#FDE68A] transition-colors whitespace-nowrap shrink-0"
-            >
-              <Plus className="h-4 w-4" />
-              <span>{strings.addPersonalSlot}</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {timetableTab === 'official' && (
+              <>
+                {myTrackMeta && (
+                  <button
+                    type="button"
+                    onClick={handleApplyMyTrack}
+                    className={`min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                      selectedTrackId === myTrackMeta.id
+                        ? 'border-[#0E7490] bg-[#0E7490] text-white'
+                        : 'border-[#E4E0D5] bg-white text-[#111827] hover:bg-[#ECFEFF]'
+                    }`}
+                  >
+                    {strings.homeMyTrackBtn} ({myTrackMeta.code})
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    selectDepartment(null);
+                    selectDegreeType(null);
+                    selectTrack(null);
+                  }}
+                  className={`min-h-[36px] rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors whitespace-nowrap ${
+                    selectedDepartment === null &&
+                    selectedDegreeType === null &&
+                    selectedTrackId === null
+                      ? 'border-[#0B253A] bg-[#0B253A] text-white'
+                      : 'border-[#E4E0D5] bg-white text-[#4B5563] hover:bg-[#EFECE4]'
+                  }`}
+                >
+                  {strings.allLabel}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => setShowTrackFilter((prev) => !prev)}
+                  aria-expanded={showTrackFilter}
+                  className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-[#E4E0D5] bg-white px-3 py-1.5 text-xs font-semibold text-[#0B253A] hover:bg-[#F7F6F2] transition-colors whitespace-nowrap"
+                >
+                  <SlidersHorizontal className="h-3.5 w-3.5 text-[#0E7490]" />
+                  <span>{strings.homeFilterTracksBtn}</span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 transition-transform ${
+                      showTrackFilter ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+              </>
+            )}
+
+            {timetableTab === 'personal' && (
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingSlot(null);
+                  setShowSlotDialog(true);
+                }}
+                data-testid="add_personal_slot_btn"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl bg-[#FFF8E7] border border-[#E9B44C]/50 px-3.5 py-1.5 text-xs font-bold text-[#B45309] hover:bg-[#FEF3C7] transition-colors whitespace-nowrap shrink-0"
+              >
+                <Plus className="h-4 w-4" />
+                <span>{strings.addPersonalSlot}</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Segmented Control */}
-        <div className="grid grid-cols-2 rounded-xl border border-[#E5E0D5] bg-white p-1">
+        {/* Collapsible Department & Track Filter Card (opens smoothly when student wants to browse tracks) */}
+        {showTrackFilter && timetableTab === 'official' && (
+          <DepartmentTrackFilterCard
+            language={language}
+            strings={strings}
+            selectedDepartment={selectedDepartment}
+            selectedDegreeType={selectedDegreeType}
+            selectedTrackId={selectedTrackId}
+            allowAll
+            onSelectDepartment={selectDepartment}
+            onSelectDegreeType={selectDegreeType}
+            onSelectTrack={selectTrack}
+          />
+        )}
+
+        {/* Segmented Official / Personal Toggle */}
+        <div className="grid grid-cols-2 rounded-xl border border-[#E4E0D5] bg-white p-1">
           <button
             type="button"
             onClick={() => setTimetableTab('official')}
             data-testid="tab_official_timetable"
-            className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+            className={`min-h-[40px] rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
               timetableTab === 'official'
-                ? 'bg-[#064E3B] text-white'
+                ? 'bg-[#0B253A] text-white'
                 : 'text-[#4B5563] hover:text-[#111827]'
             }`}
           >
@@ -438,9 +654,9 @@ export const HomeScreen: React.FC = () => {
             type="button"
             onClick={() => setTimetableTab('personal')}
             data-testid="tab_personal_timetable"
-            className={`rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
+            className={`min-h-[40px] rounded-lg py-2 text-xs sm:text-sm font-semibold transition-colors ${
               timetableTab === 'personal'
-                ? 'bg-[#064E3B] text-white'
+                ? 'bg-[#0B253A] text-white'
                 : 'text-[#4B5563] hover:text-[#111827]'
             }`}
           >
@@ -448,9 +664,9 @@ export const HomeScreen: React.FC = () => {
           </button>
         </div>
 
-        {/* Timetable List */}
+        {/* Timetable Cards */}
         {displayedSlots.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#E5E0D5] bg-[#F3F1EC] p-8 text-center">
+          <div className="flex flex-col items-center justify-center gap-2 rounded-2xl border border-[#E4E0D5] bg-white p-8 text-center">
             <CalendarOff className="h-9 w-9 text-[#6B7280]" />
             <p className="text-sm text-[#4B5563]">
               {timetableTab === 'official'
@@ -462,22 +678,26 @@ export const HomeScreen: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
             {displayedSlots.map((entry) => {
               const track = getTrackById(entry.trackId);
-              const isZoom = entry.hallOrZoom.toLowerCase().includes('zoom');
+              const isZoom =
+                entry.hallOrZoom.toLowerCase().includes('zoom') ||
+                entry.hallOrZoom.toLowerCase().includes('http');
+              const isLink = /^https?:\/\//i.test(entry.hallOrZoom.trim());
+
               return (
                 <div
                   key={entry.id}
-                  className="flex items-start gap-3.5 rounded-2xl border border-[#E5E0D5] bg-white p-4"
+                  className="flex items-start gap-3.5 rounded-2xl border border-[#E4E0D5] bg-white p-4 transition-colors hover:border-[#0E7490]/35"
                 >
                   <div
                     className={`shrink-0 rounded-xl border px-3 py-2 text-center font-mono text-[11px] tabular-nums ${
                       entry.isPersonal
-                        ? 'border-[#F59E0B]/40 bg-[#FFFBEB] text-[#B45309]'
-                        : 'border-[#D1FAE5] bg-[#ECFDF5] text-[#064E3B]'
+                        ? 'border-[#E9B44C]/45 bg-[#FFF8E7] text-[#B45309]'
+                        : 'border-[#A5F3FC] bg-[#ECFEFF] text-[#0E7490]'
                     }`}
                   >
                     <div className="font-bold">{entry.startTime}</div>
-                    <div className="text-[#6B7280]">—</div>
-                    <div className="text-[#4B5563]">{entry.endTime}</div>
+                    <div className="text-[#9CA3AF]">—</div>
+                    <div className="text-[#374151]">{entry.endTime}</div>
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-1.5">
@@ -506,14 +726,26 @@ export const HomeScreen: React.FC = () => {
                     </div>
 
                     <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#047857]">
-                        {isZoom ? (
+                      {isLink ? (
+                        <a
+                          href={entry.hallOrZoom.trim()}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex min-w-0 items-center gap-1.5 text-xs font-semibold text-[#0E7490] hover:underline"
+                        >
                           <Video className="h-3.5 w-3.5 shrink-0" />
-                        ) : (
-                          <MapPin className="h-3.5 w-3.5 shrink-0" />
-                        )}
-                        <span className="truncate">{entry.hallOrZoom}</span>
-                      </div>
+                          <span className="truncate">{entry.hallOrZoom}</span>
+                        </a>
+                      ) : (
+                        <div className="flex min-w-0 items-center gap-1.5 text-xs font-medium text-[#0E7490]">
+                          {isZoom ? (
+                            <Video className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <MapPin className="h-3.5 w-3.5 shrink-0" />
+                          )}
+                          <span className="truncate">{entry.hallOrZoom}</span>
+                        </div>
+                      )}
 
                       {timetableTab === 'personal' && (
                         <div className="flex shrink-0 items-center gap-1">
@@ -524,7 +756,7 @@ export const HomeScreen: React.FC = () => {
                               setShowSlotDialog(true);
                             }}
                             aria-label={strings.editSlot}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#047857] hover:bg-[#ECFDF5] transition-colors"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#0E7490] hover:bg-[#ECFEFF] transition-colors"
                           >
                             <Pencil className="h-4 w-4" />
                           </button>
@@ -532,7 +764,7 @@ export const HomeScreen: React.FC = () => {
                             type="button"
                             onClick={() => deleteTimetableSlot(entry.id)}
                             aria-label={strings.deleteSlot}
-                            className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FEE2E2] transition-colors"
+                            className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-[#9F1239] hover:bg-[#FFF1F2] transition-colors"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -557,6 +789,28 @@ export const HomeScreen: React.FC = () => {
             setShowSlotDialog(false);
           }}
         />
+      )}
+
+      {lightboxImage && (
+        <Modal
+          title={lightboxImage.title}
+          onClose={() => setLightboxImage(null)}
+          footer={
+            <button
+              type="button"
+              onClick={() => setLightboxImage(null)}
+              className="rounded-xl bg-[#0B253A] px-5 py-2 text-xs font-bold text-white hover:bg-[#123C59]"
+            >
+              {strings.closeLabel}
+            </button>
+          }
+        >
+          <SafeImage
+            src={lightboxImage.src}
+            alt={lightboxImage.title}
+            className="max-h-[70vh] w-full rounded-xl object-contain bg-[#F7F6F2]"
+          />
+        </Modal>
       )}
     </div>
   );
@@ -610,7 +864,7 @@ const TimetableSlotDialog: React.FC<{
           <button
             type="button"
             onClick={onClose}
-            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#F3F1EC]"
+            className="rounded-xl px-4 py-2 text-xs font-semibold text-[#4B5563] hover:bg-[#EFECE4]"
           >
             {strings.cancelLabel}
           </button>
@@ -618,7 +872,7 @@ const TimetableSlotDialog: React.FC<{
             type="button"
             onClick={handleSave}
             data-testid="save_personal_slot_btn"
-            className="rounded-xl bg-[#064E3B] px-5 py-2 text-xs font-bold text-white hover:bg-[#047857]"
+            className="rounded-xl bg-[#0B253A] px-5 py-2 text-xs font-bold text-white hover:bg-[#123C59]"
           >
             {strings.saveLabel}
           </button>
@@ -633,7 +887,7 @@ const TimetableSlotDialog: React.FC<{
           type="text"
           value={code}
           onChange={(e) => setCode(e.target.value)}
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+          className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
         />
       </div>
       <div>
@@ -645,7 +899,7 @@ const TimetableSlotDialog: React.FC<{
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           data-testid="personal_slot_title_input"
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+          className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
         />
       </div>
       <div className="grid grid-cols-2 gap-3">
@@ -657,7 +911,7 @@ const TimetableSlotDialog: React.FC<{
             type="text"
             value={startTime}
             onChange={(e) => setStartTime(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+            className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
           />
         </div>
         <div>
@@ -668,7 +922,7 @@ const TimetableSlotDialog: React.FC<{
             type="text"
             value={endTime}
             onChange={(e) => setEndTime(e.target.value)}
-            className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+            className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
           />
         </div>
       </div>
@@ -680,7 +934,7 @@ const TimetableSlotDialog: React.FC<{
           type="text"
           value={day}
           onChange={(e) => setDay(e.target.value)}
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+          className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
         />
       </div>
       <div>
@@ -691,7 +945,7 @@ const TimetableSlotDialog: React.FC<{
           type="text"
           value={hall}
           onChange={(e) => setHall(e.target.value)}
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+          className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
         />
       </div>
       <div>
@@ -702,7 +956,7 @@ const TimetableSlotDialog: React.FC<{
           type="text"
           value={lecturer}
           onChange={(e) => setLecturer(e.target.value)}
-          className="w-full rounded-xl border border-[#E5E0D5] px-3 py-2 text-sm focus:border-[#064E3B] focus:outline-none"
+          className="w-full rounded-xl border border-[#E4E0D5] px-3 py-2 text-sm focus:border-[#0B253A] focus:outline-none"
         />
       </div>
     </Modal>

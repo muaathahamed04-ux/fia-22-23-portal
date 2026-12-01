@@ -50,7 +50,7 @@ export const App: React.FC = () => {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-20 md:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#022C22] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDE68A] shadow-lg border border-[#F59E0B]/40"
+      className="fixed bottom-20 md:bottom-6 left-1/2 z-50 -translate-x-1/2 rounded-xl bg-[#0B253A] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[#FDE68A] shadow-lg border border-[#E9B44C]/45"
     >
       {feedbackMessage}
     </div>
@@ -87,7 +87,7 @@ export const App: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAF9F6] flex flex-col">
+    <div className="min-h-screen bg-[#F7F6F2] flex flex-col">
       <FiaTopHeader
         language={language}
         strings={strings}

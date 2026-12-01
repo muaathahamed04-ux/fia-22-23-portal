@@ -26,32 +26,37 @@
   --font-sans: "Plus Jakarta Sans", "Plus Jakarta Sans Local", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
   --font-mono: "Plus Jakarta Sans", "Plus Jakarta Sans Local", "Noto Sans Tamil", system-ui, -apple-system, sans-serif;
 
-  --color-emerald-950: #022C22;
-  --color-emerald-900: #064E3B;
-  --color-emerald-800: #065F46;
-  --color-emerald-700: #047857;
-  --color-emerald-600: #059669;
-  --color-emerald-100: #D1FAE5;
-  --color-emerald-50: #ECFDF5;
+  --color-sapphire-950: #081C2E;
+  --color-sapphire-900: #0B253A;
+  --color-sapphire-800: #123C59;
+  --color-sapphire-700: #164E63;
+
+  --color-emerald-950: #081C2E;
+  --color-emerald-900: #0B253A;
+  --color-emerald-800: #123C59;
+  --color-emerald-700: #0E7490;
+  --color-emerald-600: #0891B2;
+  --color-emerald-100: #CFFAFE;
+  --color-emerald-50: #ECFEFF;
 
   --color-gold-700: #B45309;
-  --color-gold-600: #D97706;
-  --color-gold-500: #F59E0B;
+  --color-gold-600: #C88A1E;
+  --color-gold-500: #E9B44C;
   --color-gold-200: #FDE68A;
   --color-gold-100: #FEF3C7;
-  --color-gold-50: #FFFBEB;
+  --color-gold-50: #FFF8E7;
 
-  --color-ivory-bg: #FAF9F6;
+  --color-ivory-bg: #F7F6F2;
   --color-ivory-surface: #FFFFFF;
-  --color-ivory-variant: #F3F1EC;
-  --color-ivory-border: #E5E0D5;
+  --color-ivory-variant: #EFECE4;
+  --color-ivory-border: #E4E0D5;
 }
 
 @layer base {
   html,
   body {
     font-family: var(--font-sans);
-    background-color: #FAF9F6;
+    background-color: #F7F6F2;
     color: #111827;
   }
 }
@@ -63,6 +68,12 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* Subtle geometric architectural lattice for the institutional hero backdrop */
+.fia-hero-lattice {
+  background-image: radial-gradient(rgba(233, 180, 76, 0.14) 1px, transparent 1px);
+  background-size: 22px 22px;
 }
 
 /* Smooth subtle scrollbar for horizontal filter bars */

@@ -301,6 +301,15 @@ export interface AppStrings {
   commandApprovedToast: string;
   commandErrorGeneric: string;
   commandPhotoOptionalLabel: string;
+  homeQuickHubTitle: string;
+  homeNotesCardDesc: string;
+  homeLeadsCardDesc: string;
+  homeFundCardDesc: string;
+  homeSwitchTrackBtn: string;
+  homeMyTrackBtn: string;
+  homeFilterTracksBtn: string;
+  homeElectionLiveNotice: string;
+  homeViewPhotoLabel: string;
 }
 
 const tamilStrings: AppStrings = {
@@ -596,6 +605,15 @@ const tamilStrings: AppStrings = {
   commandApprovedToast: 'உங்கள் அனுமதியுடன் App வெற்றிகரமாக அப்டேட் செய்யப்பட்டது!',
   commandErrorGeneric: 'கட்டளையைப் பகுப்பாய்வு செய்ய முடியவில்லை. மீண்டும் முயற்சிக்கவும்.',
   commandPhotoOptionalLabel: 'அறிவிப்புப் புகைப்படம் (தேவையெனில் இணைக்கலாம்)',
+  homeQuickHubTitle: 'மாணவர் விரைவு அணுகல்',
+  homeNotesCardDesc: 'பாடக் குறிப்புகள் & PDF',
+  homeLeadsCardDesc: 'பிரிவுப் பொறுப்பாளர்கள்',
+  homeFundCardDesc: 'Batch பொது இருப்பு',
+  homeSwitchTrackBtn: 'பிரிவு மாற்று',
+  homeMyTrackBtn: 'எனது பிரிவு',
+  homeFilterTracksBtn: 'பிரிவு வடிகட்டி',
+  homeElectionLiveNotice: 'மாணவர் ஒன்றியத் தேர்தல் வாக்கெடுப்பு திறந்துள்ளது — வாக்களிக்கத் தட்டவும்',
+  homeViewPhotoLabel: 'படத்தை பெரிதாக்கிப் பார்',
 };
 
 const englishStrings: AppStrings = {
@@ -891,6 +909,15 @@ const englishStrings: AppStrings = {
   commandApprovedToast: 'Approved and updated live across the portal!',
   commandErrorGeneric: 'Could not analyze that command right now. Please try again.',
   commandPhotoOptionalLabel: 'Optional Announcement Photo',
+  homeQuickHubTitle: 'Quick Student Access',
+  homeNotesCardDesc: 'Study notes & PDFs',
+  homeLeadsCardDesc: 'Track coordinators',
+  homeFundCardDesc: 'Batch public fund',
+  homeSwitchTrackBtn: 'Change Track',
+  homeMyTrackBtn: 'My Track',
+  homeFilterTracksBtn: 'Filter Tracks',
+  homeElectionLiveNotice: 'Student Union Election is open — tap to cast your vote',
+  homeViewPhotoLabel: 'View Full Photo',
 };
 
 export function getStrings(lang: AppLanguage): AppStrings {
